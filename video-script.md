@@ -7,12 +7,12 @@ Record in one take if you can. If you fluff a line, pause two seconds and start 
 
 You need **two sources**, and one cut between them.
 
-1. **The deck** — https://claude.ai/artifact/QTF87YJnhjnxBEoaiemiKE — twenty slides you flip through with the arrow keys. Press **F** for fullscreen before you start. Press **N** for speaker notes (every line below is in there) and **T** to start the pacing timer; both of those live *below* the slide, so crop them out of the recording or put them on a second screen. Press **H** to hide the key hints.
-2. **The prototype** — https://claude.ai/artifact/BbnHF5jNmhcGQ9h2sk7HsT — a plain screen recording, full screen, nothing else visible.
+1. **The deck** — https://zeckoth.github.io/ontuit/deck.html — twenty slides you flip through with the arrow keys. Press **F** for fullscreen before you start. Press **N** for speaker notes (every line below is in there) and **T** to start the pacing timer; both of those live *below* the slide, so crop them out of the recording or put them on a second screen. Press **H** to hide the key hints.
+2. **The prototype** — https://zeckoth.github.io/ontuit/prototype.html — a plain screen recording, full screen, nothing else visible.
 
 Slides 1–14 are the deck. Slide 15 is a black card that says *stop the deck here* — that is your cue to cut to the prototype recording. Slides 16–20 are the deck again, after the demo. Record the deck half and the prototype half separately and join them; one take of each is much easier than one take of everything.
 
-**Also open, not on screen:** the process document — https://claude.ai/artifact/Lp6dh34ZwKjmUTerugTNGu — and the guided walkthrough — https://claude.ai/artifact/5wkJicd3XjQEvwZATfFFTM. You are not scrolling these on camera. Scrolling a web page while talking is the weakest thing you can put in a video. The deck carries the same content, already composed.
+**Also open, not on screen:** the process document — https://zeckoth.github.io/ontuit/process.html — and the guided walkthrough — https://zeckoth.github.io/ontuit/guided.html. You are not scrolling these on camera. Scrolling a web page while talking is the weakest thing you can put in a video. The deck carries the same content, already composed.
 
 ---
 
