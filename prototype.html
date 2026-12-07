@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontuit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: fixed app shell, left account rail + detail panel for prep; device frame with a step rail for capture. */
+:root{
+  --bg:#f5f7f5; --surface:#ffffff; --surface-2:#eceff0; --surface-3:#e2e7e6;
+  --line:#d6dcda; --line-strong:#b9c2bf;
+  --ink:#141b19; --ink-2:#55635e; --ink-3:#7d8a85;
+  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d8ebe8;
+  --good:#2b7a35; --good-soft:#dcedd9;
+  --warn:#9a6208; --warn-soft:#f6e8cf;
+  --bad:#a4372a; --bad-soft:#f6ddd8;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --r:10px; --shadow:0 1px 2px rgba(20,27,25,.06),0 8px 24px rgba(20,27,25,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2623; --surface-3:#26302c;
+    --line:#2b3531; --line-strong:#3d4a45;
+    --ink:#e7eeea; --ink-2:#9baaa4; --ink-3:#7a8882;
+    --accent:#58c3b2; --accent-ink:#06211d; --accent-soft:#1b322e;
+    --good:#67c06c; --good-soft:#1c2e1e;
+    --warn:#dda44a; --warn-soft:#332714;
+    --bad:#e07a6d; --bad-soft:#36201d;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2623; --surface-3:#26302c;
+  --line:#2b3531; --line-strong:#3d4a45;
+  --ink:#e7eeea; --ink-2:#9baaa4; --ink-3:#7a8882;
+  --accent:#58c3b2; --accent-ink:#06211d; --accent-soft:#1b322e;
+  --good:#67c06c; --good-soft:#1c2e1e;
+  --warn:#dda44a; --warn-soft:#332714;
+  --bad:#e07a6d; --bad-soft:#36201d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+svg{display:block}
+
+/* shell */
+.app{height:100%;display:flex;flex-direction:column;min-height:0}
+.topbar{flex:0 0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 20px;
+  background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand b{font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:-.02em}
+.brand span{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.09em}
+.journeys{display:flex;gap:4px;background:var(--surface-2);padding:3px;border-radius:999px}
+.journeys button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-size:13px;
+  font-weight:500;color:var(--ink-2);display:flex;align-items:center;gap:7px}
+.journeys button .n{width:17px;height:17px;border-radius:50%;background:var(--surface-3);color:var(--ink-2);
+  font-size:10px;font-weight:600;display:grid;place-items:center}
+.journeys button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.journeys button[aria-selected="true"] .n{background:var(--accent);color:var(--accent-ink)}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-2)}
+.who .av{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;font-weight:600;font-size:11px;font-family:var(--display)}
+.clock{font-size:12px;color:var(--ink-3);padding-left:10px;border-left:1px solid var(--line)}
+a.clock{color:var(--accent);text-decoration:none;font-weight:600}
+.view{flex:1 1 auto;min-height:0;overflow:hidden;display:none}
+.view.on{display:flex}
+
+/* rail */
+.rail{flex:0 0 312px;border-right:1px solid var(--line);background:var(--surface);display:flex;
+  flex-direction:column;min-height:0}
+.today{padding:15px 16px;border-bottom:1px solid var(--line)}
+.today h2{font-size:15px;font-weight:600;margin-bottom:9px}
+.todo{display:grid;gap:7px}
+.td{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start;font-size:12.5px;line-height:1.4}
+.td i{width:6px;height:6px;border-radius:50%;margin-top:6px;background:var(--accent)}
+.td i.red{background:var(--bad)}
+.td b{font-weight:600}
+.railsub{padding:11px 16px 9px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.railsub h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+.railsub span{margin-left:auto;font-size:11.5px;color:var(--ink-3)}
+.rail-list{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.acct{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);
+  padding:11px 12px;display:grid;gap:7px}
+.acct:hover{border-color:var(--line-strong)}
+.acct[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.acct .r1{display:flex;align-items:baseline;gap:8px}
+.acct .nm{font-weight:600;font-size:13px;flex:1;min-width:0}
+.acct .fit{font-family:var(--display);font-weight:700;font-size:15px}
+.acct .r2{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink-2)}
+.acct .bar{height:4px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.acct .bar i{display:block;height:100%;background:var(--accent)}
+.dim .nm,.dim .fit{color:var(--ink-3)}
+.dim .bar i{background:var(--line-strong)}
+.cut{display:flex;align-items:center;gap:8px;padding:10px 4px 4px;font-size:10.5px;color:var(--ink-3);
+  text-transform:uppercase;letter-spacing:.08em}
+.cut i{flex:1;height:1px;background:var(--line);font-style:normal}
+
+/* main */
+.main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0}
+.acct-head{padding:15px 24px 0;background:var(--surface);border-bottom:1px solid var(--line)}
+.acct-head .t{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.acct-head h1{font-size:21px;font-weight:700}
+.acct-head .sub{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.meeting{margin-left:auto;display:flex;align-items:center;gap:9px;background:var(--accent-soft);color:var(--accent);
+  border-radius:var(--r);padding:8px 12px;font-size:12px;font-weight:600}
+.pipe{display:flex;gap:3px;margin-top:13px;align-items:center}
+.pipe .ps{flex:1;min-width:0}
+.pipe .ps i{display:block;height:4px;border-radius:999px;background:var(--surface-3)}
+.pipe .ps.done i{background:var(--accent)}
+.pipe .ps.now i{background:var(--accent-soft)}
+.pipe .ps.now i b{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.pipe .ps span{display:block;font-size:10px;color:var(--ink-3);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pipe .ps.now span{color:var(--accent);font-weight:600}
+.tabs{display:flex;gap:2px;margin-top:11px}
+.tabs button{border:0;background:transparent;padding:9px 13px;font-size:13px;font-weight:500;color:var(--ink-2);
+  border-bottom:2px solid transparent;border-radius:6px 6px 0 0}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.pane{flex:1 1 auto;overflow-y:auto;padding:18px 24px 40px}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card>h3{font-size:13px;font-weight:600;padding:12px 16px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:8px}
+.card>h3 .tag{margin-left:auto;font-family:var(--body);font-weight:500;font-size:11px;color:var(--ink-3)}
+.card .body{padding:16px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;padding:3px 8px;
+  border-radius:999px;background:var(--surface-3);color:var(--ink-2);white-space:nowrap}
+
+/* report card */
+.score{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.score .big{font-family:var(--display);font-weight:700;font-size:54px;line-height:.9;letter-spacing:-.03em}
+.score .lbl{font-size:13px;font-weight:600}
+.score .lbl span{display:block;font-weight:400;font-size:12px;color:var(--ink-2);margin-top:2px}
+.delta{font-size:12px;font-weight:600;color:var(--good);background:var(--good-soft);padding:3px 8px;
+  border-radius:999px;display:inline-flex;gap:5px;align-items:center}
+.lever{margin-top:15px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:start;
+  background:var(--warn-soft);border-radius:8px;padding:12px 14px}
+.lever b{color:var(--warn);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.lever p{margin:3px 0 0;font-size:13.5px;color:var(--ink)}
+.lever .pt{font-family:var(--display);font-weight:700;font-size:17px;color:var(--warn);white-space:nowrap}
+.factors{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.f{display:grid;grid-template-columns:1fr auto;gap:3px 12px}
+.f .fn{font-size:13px;font-weight:600}
+.f .fv{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.f .track{grid-column:1/-1;height:6px;background:var(--surface-3);border-radius:999px;overflow:hidden;position:relative}
+.f .track i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:999px}
+.f .track i.low{background:var(--warn)}
+.f .track i.bad{background:var(--bad)}
+.f .ev{grid-column:1/-1;font-size:12.5px;color:var(--ink-2)}
+.f .ev em{font-style:normal;color:var(--ink);font-weight:600}
+.model{margin-top:15px;padding-top:13px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--ink-2)}
+.model b{color:var(--ink);font-weight:600}
+
+/* decision map */
+.maptools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dr.fixed i{background:var(--warn-soft);color:var(--warn)}
+.seg{display:flex;background:var(--surface-2);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:5px 11px;font-size:12px;font-weight:500;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2);margin-left:auto}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ink-3)}
+.mapbox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:6px}
+.node{cursor:pointer}
+.node text{pointer-events:none}
+.detail{margin-top:12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:15px 17px;box-shadow:var(--shadow)}
+.detail .av{width:38px;height:38px;border-radius:10px;background:var(--surface-3);color:var(--ink-2);
+  font-family:var(--display);font-weight:600;font-size:13px;display:grid;place-items:center;grid-row:1/4}
+.detail h4{font-size:16px;font-weight:600}
+.detail .rl{font-size:12.5px;color:var(--ink-2)}
+.detail .pa{grid-column:2/-1;font-size:13px;margin-top:6px;padding-top:9px;border-top:1px dashed var(--line)}
+.pill{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;height:fit-content}
+.pill.champ{background:var(--good-soft);color:var(--good)}
+.pill.block{background:var(--bad-soft);color:var(--bad)}
+.pill.unk{background:var(--surface-3);color:var(--ink-3)}
+.pill.neut{background:var(--warn-soft);color:var(--warn)}
+.listhd{font-size:13px;font-weight:600;margin:20px 0 10px;color:var(--ink-2)}
+.listview{display:flex;flex-direction:column;gap:10px}
+.person[data-node]{cursor:pointer}
+.person[data-node]:hover{background:var(--surface-2)}
+.team{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.team>.th{display:flex;align-items:center;gap:8px;padding:9px 13px;background:var(--surface-2);font-size:11.5px;
+  font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink);
+  border-left:3px solid var(--line-strong)}
+.team.sel>.th{color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent)}
+.person{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 11px;padding:10px 13px;
+  border-top:1px solid var(--line);align-items:center}
+.person .av{width:28px;height:28px;border-radius:50%;background:var(--surface-3);color:var(--ink-2);
+  font-family:var(--display);font-weight:600;font-size:10.5px;display:grid;place-items:center;grid-row:1/3}
+.person .pn{font-size:13px;font-weight:600}
+.person .pr{font-size:11.5px;color:var(--ink-2)}
+
+/* provenance */
+.cite{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-strong);background:var(--surface);
+  color:var(--ink-2);border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:600;white-space:nowrap;
+  vertical-align:middle;margin-left:5px;cursor:pointer}
+.cite:hover{border-color:var(--accent);color:var(--accent)}
+.cite svg{opacity:.7}
+.srcpanel{position:fixed;inset:auto 0 0 0;z-index:50;display:flex;justify-content:center;padding:0 16px 16px;
+  pointer-events:none}
+.srcpanel .inner{pointer-events:auto;width:min(620px,100%);background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:14px;box-shadow:0 24px 60px rgba(20,27,25,.22);overflow:hidden}
+.srcpanel .sh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 11px;padding:13px 15px;
+  border-bottom:1px solid var(--line);align-items:center}
+.srcpanel .sh .k{grid-column:1;grid-row:1/3;width:30px;height:30px;border-radius:8px;background:var(--accent-soft);
+  color:var(--accent);display:grid;place-items:center}
+.srcpanel .sh b{grid-column:2;grid-row:1;font-size:13.5px;font-weight:600}
+.srcpanel .sh span{grid-column:2;grid-row:2;font-size:11.5px;color:var(--ink-2)}
+.srcpanel .sh button{grid-column:3;grid-row:1/3;border:0;background:var(--surface-2);border-radius:8px;
+  width:28px;height:28px;display:grid;place-items:center;color:var(--ink-2)}
+.srcpanel .ex{padding:14px 15px;font-size:13px;line-height:1.6;background:var(--surface-2);
+  border-left:3px solid var(--accent);margin:13px 15px;border-radius:0 8px 8px 0}
+.srcpanel .ex em{font-style:normal;background:var(--accent-soft);color:var(--accent);padding:0 3px;border-radius:3px;font-weight:600}
+.srcpanel .ft{padding:0 15px 14px;font-size:11.5px;color:var(--ink-3);display:flex;gap:12px;flex-wrap:wrap}
+.srcpanel .ft b{color:var(--ink-2);font-weight:600}
+
+/* highlighted words in prose */
+mark{background:linear-gradient(transparent 58%,var(--accent-soft) 58%);color:inherit;font-weight:600;padding:0 1px}
+
+/* signals */
+.sigbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:13px}
+.sigbar button{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:4px 11px;
+  font-size:11.5px;font-weight:500}
+.sigbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sig{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 13px;padding:12px 0;border-top:1px solid var(--line)}
+.sig:first-child{border-top:0;padding-top:0}
+.src{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:5px;
+  white-space:nowrap;align-self:start;margin-top:2px}
+.src.int{background:var(--accent-soft);color:var(--accent)}
+.src.ext{background:var(--warn-soft);color:var(--warn)}
+.sig .sl{font-size:14.5px;font-weight:600;line-height:1.4}
+.sig .sl b{color:var(--accent);font-weight:700}
+.tagpill{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;
+  border-radius:5px;background:var(--surface-3);color:var(--ink-2)}
+.tagpill.hot{background:var(--bad-soft);color:var(--bad)}
+.tagpill.warm{background:var(--warn-soft);color:var(--warn)}
+.sig .sm{grid-column:2/3;font-size:12.5px;color:var(--ink-2)}
+.sig .sm b{color:var(--ink);font-weight:600}
+.sig .meta{font-size:11px;color:var(--ink-3);text-align:right;white-space:nowrap;line-height:1.8}
+.signew{font-size:12px;color:var(--ink-2);margin-bottom:13px}
+.sgroup{margin-bottom:18px}
+.sgh{margin-bottom:8px}
+.sgh h4{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:600;
+  display:flex;align-items:center;gap:8px}
+.sgh h4 .ct{font-size:10.5px;color:var(--ink-3);background:var(--surface-3);border-radius:999px;padding:1px 7px;letter-spacing:0}
+.sgh p{margin:5px 0 0;font-size:14px;color:var(--ink);font-weight:500;max-width:76ch}
+.nw{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;
+  border-radius:4px;background:var(--accent);color:var(--accent-ink);margin-left:8px;vertical-align:2px}
+.sysn{font-size:10.5px;color:var(--ink-3);margin-left:8px;text-transform:uppercase;letter-spacing:.04em}
+.justchanged{border:1px solid var(--accent);border-radius:8px;padding:12px 14px;margin:14px 0 0;
+  background:var(--accent-soft)}
+.justchanged h5{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);
+  font-weight:700;margin:0 0 8px}
+.justchanged ul{margin:0;padding-left:16px;font-size:13.5px;color:var(--ink);display:grid;gap:5px}
+.justchanged .cfoot{margin:9px 0 0;font-size:11.5px;color:var(--ink-2);padding-top:8px;
+  border-top:1px dashed var(--accent)}
+.carried{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:11px 13px;margin:14px 0 0}
+.carried h5{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);
+  font-weight:600;margin:0 0 7px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.carried ul{margin:0;padding-left:16px;font-size:13px;color:var(--ink-2);display:grid;gap:4px}
+.carried ul b{color:var(--ink)}
+.carried .cfoot{margin:8px 0 0;font-size:11.5px;color:var(--ink-3)}
+.slot .draftbtn,.task .draftbtn,.draftbtn{display:block;margin-top:7px;background:none;border:0;
+  box-shadow:none;padding:0;min-width:0;font-size:11.5px;font-weight:600;color:var(--accent);background:none;
+  border:0;padding:0;text-align:left}
+.slot .draft{grid-column:1/-1}
+.draft{margin-top:8px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:7px;
+  padding:10px 12px;background:var(--surface-2)}
+.draft b{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);display:block;margin-bottom:6px}
+.draft p{margin:0 0 7px;font-size:12.5px;color:var(--ink);line-height:1.5}
+.draft p b{display:inline;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink)}
+.draft ol{margin:0 0 7px;padding-left:17px;font-size:12.5px;color:var(--ink);display:grid;gap:4px}
+.draft .dnote{font-size:11px;color:var(--ink-3);margin:0;padding-top:6px;border-top:1px dashed var(--line)}
+.loopns{border-left:3px solid var(--accent)}
+.loopns .task i{background:var(--accent-soft);color:var(--accent)}
+.qfrom{display:inline-block;margin-right:7px;font-size:9.5px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;padding:2px 6px;border-radius:4px;background:var(--surface-3);color:var(--ink-2)}
+.carrytag{display:inline-block;margin-left:8px;font-size:10px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;padding:2px 7px;border-radius:5px;background:var(--warn-soft);color:var(--warn);
+  white-space:nowrap;vertical-align:1px}
+.stale{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;
+  margin:12px 0 2px;padding:12px 14px;border-radius:9px;background:var(--warn-soft);
+  border:1.5px solid var(--warn);animation:pulsein .5s ease}
+@keyframes pulsein{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.stale .bi{width:24px;height:24px;border-radius:50%;background:var(--warn);color:#fff;display:grid;
+  place-items:center;font-weight:800;font-size:14px}
+.stale b{font-size:13.5px;display:block}
+.stale span:not(.bi){font-size:12.5px;color:var(--ink-2);display:block;margin-top:2px}
+.stale button{border:1px solid var(--warn);background:var(--surface);color:var(--ink);border-radius:7px;
+  padding:7px 13px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.stale button.pri{background:var(--warn);border-color:var(--warn);color:#fff}
+.stale.on{background:var(--accent-soft);border-color:var(--accent)}
+.stale.on .bi{background:var(--accent);color:var(--accent-ink)}
+.stale.on button{border-color:var(--accent);color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.stale{animation:none}}
+.td.jump{width:100%;text-align:left;background:none;border:0;padding:0;font:inherit;display:grid;
+  grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start}
+.td.jump div span{display:block;font-size:11.5px;color:var(--accent);font-weight:600;margin-top:3px}
+.td.jump:hover div span{text-decoration:underline}
+.td i.amber{background:var(--warn)}
+.nohist{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;
+  border-radius:4px;background:var(--warn-soft);color:var(--warn);margin-left:6px}
+.histviz{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:14px 16px 12px;
+  margin:16px 0;box-shadow:var(--shadow)}
+.hvkey{display:flex;flex-wrap:wrap;gap:5px 16px;align-items:center;margin:2px 0 10px;
+  padding-top:9px;border-top:1px solid var(--line)}
+.hvkey span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3)}
+.hvkey i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.hvkey i.g{background:var(--accent)} .hvkey i.b{background:var(--bad)} .hvkey i.n{background:var(--ink-3)}
+.hvkey .ax{margin-left:auto;font-style:italic}
+@media (max-width:760px){.hvkey .ax{margin-left:0}}
+.hvhd{display:flex;justify-content:space-between;margin-bottom:2px}
+.hl{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:var(--ink-3);
+  display:flex;align-items:center;gap:6px}
+.hl.up::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.hl.dn::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.hl b{color:var(--warn)}
+.hm{cursor:pointer}
+.hm:focus{outline:2px solid var(--accent);outline-offset:2px}
+.hvsel{margin-top:4px;border-top:1px solid var(--line);padding-top:11px;border-left:3px solid var(--line-strong);
+  padding-left:11px}
+.hvsel.good{border-left-color:var(--accent)}
+.hvsel.bad{border-left-color:var(--bad)}
+.hvsel.now{border-left-color:var(--accent)}
+.hvsel .hd2{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:600}
+.hvsel h4{font-size:14.5px;font-weight:600;margin:3px 0 3px}
+.hvsel p{margin:0;font-size:13px;color:var(--ink-2);max-width:80ch}
+.evt.on{background:var(--accent-soft);border-radius:7px}
+.gatebtn{margin-top:11px;width:100%;display:flex;align-items:center;gap:10px;background:var(--surface);
+  border:1px solid var(--line);border-radius:8px;padding:9px 13px;font-size:13px;text-align:left}
+.gatebtn b{flex:1;font-weight:600}
+.gatebtn span{font-size:11.5px;color:var(--accent);font-weight:600}
+.gatebtn:hover{border-color:var(--line-strong)}
+.gate{margin-top:9px;border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:var(--surface)}
+.gate .gl{margin:0 0 11px;font-size:13.5px;font-weight:500}
+.gate .gf{margin:11px 0 0;font-size:11.5px;color:var(--ink-3);padding-top:9px;border-top:1px dashed var(--line)}
+.gi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.gi:first-of-type{border-top:0}
+.gi i{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--line-strong);display:grid;place-items:center;
+  font-size:11px;font-weight:700;color:var(--ink-3);margin-top:1px}
+.gi.done i{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.gi b{font-size:13px;font-weight:600;display:block}
+.gi.done b{color:var(--ink-2);font-weight:500}
+.gi span{font-size:12.5px;color:var(--ink-2);display:block;margin-top:2px}
+.gi em{font-size:12.5px;color:var(--accent);font-style:normal;font-weight:600;display:block;margin-top:4px}
+.trigger{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--r);padding:14px 16px}
+.trigger h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:7px}
+.trigger p{margin:0;font-size:13.5px;line-height:1.55}
+
+/* history */
+.histtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.ht{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px}
+.ht b{display:block;font-family:var(--display);font-size:21px;font-weight:700}
+.ht span{font-size:11.5px;color:var(--ink-2)}
+.lanes{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}
+.lanehd{display:flex;align-items:baseline;gap:9px;margin-bottom:11px}
+.lanehd h4{font-size:14px;font-weight:600}
+.lanehd span{font-size:11.5px;color:var(--ink-3)}
+.indirect{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--r);padding:14px 16px;margin-bottom:16px}
+.indirect h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:9px}
+.indirect ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6}
+.indirect li{margin-bottom:4px}
+.noneyet{background:var(--surface-2);border-radius:var(--r);padding:13px 15px;font-size:13px;color:var(--ink-2);
+  margin-bottom:14px}
+.noneyet b{color:var(--ink);font-weight:600}
+.tl{position:relative;padding-left:26px}
+.tl::before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:var(--line)}
+.evt{position:relative;padding:0 0 18px}
+.evt::before{content:"";position:absolute;left:-23px;top:5px;width:11px;height:11px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--line-strong)}
+.evt.good::before{border-color:var(--good);background:var(--good)}
+.evt.bad::before{border-color:var(--bad);background:var(--bad)}
+.evt.now::before{border-color:var(--accent);background:var(--accent)}
+.evt .d{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.evt .h{font-size:13.5px;font-weight:600;margin-top:1px}
+.evt .b{font-size:12.5px;color:var(--ink-2)}
+
+/* one pager */
+.brief{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);max-width:780px}
+.brief .bh{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.brief .bh h2{font-size:18px;font-weight:700}
+.brief .bh p{margin:3px 0 0;font-size:12px;color:var(--ink-2)}
+.brief .bb{padding:4px 22px 20px}
+.sec{padding:14px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h4{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:7px}
+.sec p{margin:0 0 7px;font-size:14px;line-height:1.55;max-width:62ch}
+.sec p:last-child{margin-bottom:0}
+.sec ol,.sec ul{margin:0;padding-left:19px;font-size:14px;line-height:1.6;max-width:64ch}
+.sec li{margin-bottom:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:16px}
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:7px 13px;
+  font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rowbtns{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.tailor{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:11px 22px;border-bottom:1px solid var(--line);
+  background:var(--surface-2)}
+.tailor .lb{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.tailor button{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:4px 10px;
+  font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:5px}
+.tailor button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.shapenote{font-size:12px;color:var(--ink-2);padding:10px 22px 0}
+.shapenote b{color:var(--ink);font-weight:600}
+.nobrief{text-align:center;padding:50px 20px;color:var(--ink-2);font-size:13px}
+.nobrief b{display:block;font-family:var(--display);font-size:15px;color:var(--ink);margin-bottom:6px}
+
+/* ===== journey 2 ===== */
+.stage{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;padding:22px;
+  overflow-y:auto;background:radial-gradient(900px 500px at 50% -10%,var(--surface-2),transparent 70%)}
+.phone{width:392px;flex:0 0 392px;height:772px;max-height:calc(100vh - 130px);background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:38px;box-shadow:0 30px 70px rgba(20,27,25,.18);
+  overflow:hidden;display:flex;flex-direction:column}
+.pstat{flex:0 0 auto;display:flex;align-items:center;padding:13px 24px 5px;font-size:11px;color:var(--ink-2);font-weight:600}
+.pstat .r{margin-left:auto;letter-spacing:.06em}
+.pbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:9px 18px 18px;display:flex;flex-direction:column;gap:13px}
+.pbody::-webkit-scrollbar{width:0}
+.pbody>*{flex:0 0 auto}
+.phead{display:flex;align-items:center;gap:10px}
+.phead .av{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:12px}
+.phead b{font-size:14px;display:block}
+.phead span{font-size:11.5px;color:var(--ink-2)}
+.nudge{background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:17px}
+.nudge h3{font-size:17px;font-weight:700;margin-bottom:5px}
+.nudge p{margin:0;font-size:13px;opacity:.92;line-height:1.5}
+.nudge .acts{display:grid;gap:7px;margin-top:14px}
+.nudge .acts button{border:0;border-radius:10px;padding:11px;font-size:13px;font-weight:600;
+  background:rgba(255,255,255,.18);color:var(--accent-ink);text-align:left;display:flex;align-items:center;gap:9px}
+.nudge .acts button.go{background:var(--surface);color:var(--accent)}
+.recnote{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;background:var(--surface-2);border-radius:12px;
+  padding:11px 12px;font-size:11.5px;color:var(--ink-2);line-height:1.45}
+.recnote b{color:var(--ink);font-weight:600;display:block;font-size:12.5px}
+.mic{display:grid;place-items:center;gap:13px;padding:6px 0}
+.micbtn{width:92px;height:92px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;box-shadow:0 0 0 10px var(--accent-soft)}
+.micbtn.live{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 20px var(--accent-soft)}}
+@media (prefers-reduced-motion:reduce){.micbtn.live{animation:none}}
+.wave{display:flex;align-items:flex-end;gap:3px;height:24px}
+.wave i{width:3px;background:var(--accent);border-radius:2px;opacity:.75}
+.tscript{background:var(--surface-2);border-radius:14px;padding:13px;font-size:13px;line-height:1.7}
+.tscript .fact{background:var(--accent-soft);color:var(--ink);border-radius:4px;padding:1px 2px;box-shadow:0 1px 0 var(--accent)}
+.tscript .tangent{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--line-strong)}
+.tscript .filler{color:var(--ink-3)}
+.tscript .fix{background:var(--warn-soft);color:var(--ink);border-radius:4px;padding:1px 2px;
+  box-shadow:0 1px 0 var(--warn);font-weight:600}
+.distil{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px}
+.distil h4{font-size:12.5px;font-weight:600;margin-bottom:3px}
+.distil p{margin:0 0 10px;font-size:11.5px;color:var(--ink-2)}
+.dl{display:grid;gap:6px}
+.dr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;font-size:12px;align-items:start}
+.dr i{width:14px;height:14px;border-radius:4px;background:var(--accent-soft);color:var(--accent);display:grid;
+  place-items:center;font-size:9px;font-style:normal;margin-top:2px;font-weight:700}
+.dr.skip i{background:var(--surface-3);color:var(--ink-3)}
+.dr.skip{color:var(--ink-3)}
+.dr b{font-weight:600}
+.tscript .cur{border-right:2px solid var(--accent);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{border-color:transparent}}
+.qcard{background:var(--surface-2);border-radius:14px;padding:13px}
+.qcard .qq{font-size:13.5px;font-weight:500;line-height:1.45}
+.qcard .why{font-size:11px;color:var(--ink-3);margin-top:4px}
+.qcard .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.qcard .opts button{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;
+  padding:6px 11px;font-size:12.5px;font-weight:500}
+.qcard .opts button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qcard .opts button.other{border-style:dashed;color:var(--ink-2)}
+.qcard .free{margin-top:9px;display:grid;gap:7px}
+.qcard .free textarea{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);
+  color:var(--ink);font:inherit;font-size:12.5px;padding:9px 10px;resize:vertical;min-height:62px}
+.qcard .free .fr{display:flex;gap:7px;align-items:center;font-size:11.5px;color:var(--ink-3)}
+.qcard .free button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 12px;
+  font-size:12px;font-weight:600;margin-left:auto}
+.ansd{font-size:12.5px;background:var(--surface);border-radius:10px;padding:9px 11px;border:1px solid var(--line);margin-top:9px}
+.ansd b{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);display:block;margin-bottom:3px}
+
+/* change cards */
+.impact{display:flex;gap:7px}
+.imp{flex:1;background:var(--surface-2);border-radius:12px;padding:10px 8px;text-align:center}
+.imp b{display:block;font-family:var(--display);font-size:19px;font-weight:700}
+.imp span{font-size:10px;color:var(--ink-2);line-height:1.25;display:block}
+.chg{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.chg .ch{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:11px 12px;align-items:center}
+.chg .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  grid-column:1;grid-row:1/3;background:var(--accent-soft);color:var(--accent)}
+.chg .ct{grid-column:2;grid-row:1;font-size:13px;font-weight:600}
+.chg .cs{grid-column:2;grid-row:2;font-size:11.5px;color:var(--ink-2)}
+.chg .acts{grid-column:3;grid-row:1/3;display:flex;gap:4px}
+.chg .acts button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;color:var(--ink-2)}
+.chg .acts button[aria-pressed="true"].ok{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.chg .acts button[aria-pressed="true"].ed{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.chg .acts button[aria-pressed="true"].no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.chg .viz{padding:0 12px 12px}
+.chg.rejected{opacity:.5}
+.mini{display:flex;flex-wrap:wrap;gap:5px}
+.mc{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.mc.add{background:var(--good-soft);color:var(--good)}
+.mc.upd{background:var(--accent-soft);color:var(--accent)}
+.mc.note{background:transparent;border:1px dashed var(--line-strong);color:var(--ink-2);font-weight:400}
+.mc.ok{background:var(--accent-soft);color:var(--accent)}
+.mc.warn{background:var(--warn-soft);color:var(--warn)}
+.mc s{opacity:.6}
+.barpair{display:grid;gap:6px;font-size:11px;color:var(--ink-2)}
+.barpair .bp{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center}
+.barpair .bp i{height:7px;border-radius:999px;background:var(--surface-3);display:block;position:relative}
+.barpair .bp i b{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--line-strong)}
+.barpair .bp.after i b{background:var(--accent)}
+.datebar{position:relative;height:40px;margin-top:2px}
+.datebar .ln{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--surface-3)}
+.datebar .pt{position:absolute;top:6px;width:14px;height:14px;border-radius:50%;border:2px solid var(--surface);transform:translateX(-50%)}
+.datebar .pt.old{background:var(--line-strong)}
+.datebar .pt.new{background:var(--accent)}
+.datebar .lb{position:absolute;top:24px;font-size:10px;white-space:nowrap;transform:translateX(-50%)}
+.datebar .lb.old{color:var(--ink-3);text-decoration:line-through}
+.datebar .lb.new{color:var(--accent);font-weight:600}
+
+/* next steps */
+.ns{background:var(--surface-2);border-radius:14px;padding:13px}
+.ns h4{font-size:12.5px;font-weight:600;margin-bottom:3px}
+.ns p{margin:0 0 10px;font-size:11.5px;color:var(--ink-2)}
+.recip{display:flex;flex-wrap:wrap;gap:6px}
+.recip button{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:6px 10px;
+  font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px}
+.recip button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.recip button span{font-size:10px;opacity:.75}
+.ns .sublab{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);
+  font-weight:700;margin:13px 0 4px}
+.ns .sublab:first-child{margin-top:0}
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;padding:10px 11px;align-items:center;margin-top:7px}
+.slot .av{width:30px;height:30px;border-radius:50%;background:var(--surface-3);color:var(--ink-2);
+  grid-column:1;grid-row:1/3;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:10.5px}
+.slot .th{width:30px;height:30px;border-radius:8px;background:var(--surface-3);color:var(--ink-2);
+  grid-column:1;grid-row:1/3;display:grid;place-items:center}
+.slot.off{opacity:.55}
+.slot.locked{background:var(--surface-2);border-style:dashed}
+.slot.locked .sn{color:var(--ink-2);font-weight:500}
+.slot .sn{grid-column:2;grid-row:1;font-size:12.5px;font-weight:600}
+.slot .sw{grid-column:2;grid-row:2;font-size:11px;color:var(--ink-2)}
+.slot button{grid-column:3;grid-row:1/3;border:1px solid var(--accent);background:var(--surface);color:var(--accent);
+  border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.slot button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.slot button:disabled{opacity:.45;border-color:var(--line-strong);color:var(--ink-3)}
+.tasklist{display:grid;gap:6px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;font-size:12.5px;align-items:start}
+.task i{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--accent);margin-top:2px;display:grid;
+  place-items:center;color:var(--accent);font-size:10px;font-style:normal}
+.task span{display:block;font-size:11px;color:var(--ink-3)}
+
+.pfoot{flex:0 0 auto;padding:11px 18px 16px;border-top:1px solid var(--line);background:var(--surface);display:grid;gap:7px}
+.pfoot .row{display:flex;gap:8px}
+.pfoot button{flex:1;border:0;border-radius:11px;padding:12px;font-size:13.5px;font-weight:600;
+  background:var(--surface-2);color:var(--ink)}
+.pfoot button.pri{background:var(--accent);color:var(--accent-ink)}
+.pfoot button.ghost{background:transparent;border:1px solid var(--line);font-size:12.5px;padding:9px}
+.pfoot button:disabled{opacity:.45;cursor:not-allowed}
+.doneScreen{display:grid;place-items:center;gap:14px;text-align:center;padding:20px 8px;flex:1}
+.doneScreen .tick{width:58px;height:58px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center}
+.doneScreen h3{font-size:19px;font-weight:700}
+.doneScreen p{margin:0;font-size:13px;color:var(--ink-2);max-width:290px}
+.kpis{display:flex;gap:9px;width:100%}
+.kpi{flex:1;background:var(--surface-2);border-radius:12px;padding:11px 7px}
+.kpi b{display:block;font-family:var(--display);font-size:19px;font-weight:700}
+.kpi span{font-size:10px;color:var(--ink-2)}
+
+.sidecar{flex:0 0 352px;border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+.sidecar .sh{padding:15px 18px;border-bottom:1px solid var(--line)}
+.sidecar .sh h2{font-size:15px;font-weight:600}
+.sidecar .sh p{margin:4px 0 0;font-size:12px;color:var(--ink-2)}
+.steps{overflow-y:auto;padding:12px 18px 24px;display:flex;flex-direction:column}
+.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:9px 0}
+.st .i{width:22px;height:22px;border-radius:50%;background:var(--surface-3);color:var(--ink-3);font-size:11px;
+  font-weight:600;display:grid;place-items:center;grid-row:1/3;font-family:var(--display)}
+.st .sn{font-size:13px;font-weight:600;color:var(--ink-3)}
+.st .sb{font-size:12px;color:var(--ink-3);line-height:1.45}
+.st.on .i{background:var(--accent);color:var(--accent-ink)}
+.st.on .sn{color:var(--ink)}
+.st.on .sb{color:var(--ink-2)}
+.st.past .i{background:var(--good-soft);color:var(--good)}
+.st.past .sn{color:var(--ink-2)}
+.never{margin:14px 18px 22px;background:var(--surface-2);border-radius:var(--r);padding:13px}
+.never h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);margin-bottom:7px}
+.never ul{margin:0;padding-left:17px;font-size:12px;color:var(--ink-2);line-height:1.65}
+
+@media (max-width:1240px){.grid2{grid-template-columns:minmax(0,1fr)} .sidecar{flex-basis:300px}}
+@media (max-width:980px){
+  .view.on{flex-direction:column;overflow-y:auto}
+  .rail{flex:0 0 auto;border-right:0;border-bottom:1px solid var(--line);max-height:320px}
+  .sidecar{flex:0 0 auto;border-left:0;border-top:1px solid var(--line)}
+  .stage{padding:14px}
+  .phone{flex-basis:auto;width:100%;max-width:392px;height:720px}
+  .pane{padding:15px}
+  .acct-head{padding:13px 15px 0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><b>Ontuit</b><span>ontology-native front office</span></div>
+    <div class="journeys" role="tablist" aria-label="Journeys">
+      <button role="tab" id="t-j1" aria-selected="true" aria-controls="j1"><span class="n">1</span>Before the meeting</button>
+      <button role="tab" id="t-j2" aria-selected="false" aria-controls="j2"><span class="n">2</span>After the meeting</button>
+    </div>
+    <div class="who">
+      <span class="av">PR</span>
+      <div>Priya Raghavan<br><span style="color:var(--ink-3)">Regional Lead, West · Vantor Industrial</span></div>
+      <span class="clock">Mon 7 Dec · 09:42</span>
+      <a class="clock" href="https://claude.ai/artifact/Lp6dh34ZwKjmUTerugTNGu">Design process</a>
+    </div>
+  </header>
+
+  <section class="view on" id="j1" role="tabpanel" aria-labelledby="t-j1">
+    <aside class="rail">
+      <div class="today">
+        <h2>Today</h2>
+        <div class="todo">
+          <div class="td"><i class="red"></i><div>Clear the <b>October drum complaint</b> before 11:00. It is costing Meridian 7 points.</div></div>
+          <div class="td"><i></i><div>Ask Deshpande who signs. You still have <b>no route to the CFO</b>.</div></div>
+          <div class="td"><i></i><div><b>Kestrel</b> slipped 3 points. Trial usage is flat.</div></div>
+          <button class="td jump" data-jump="ashwa"><i class="amber"></i><div><b>Ashwa Biosciences</b> is cold, but their new buyer signed your contract at Bharat Gears.
+            <span>You have no history with the company. See what stands in for it.</span></div></button>
+        </div>
+      </div>
+      <div class="railsub"><h3>Your accounts</h3><span id="railCount"></span></div>
+      <div class="rail-list" id="railList"></div>
+    </aside>
+    <div class="main">
+      <div class="acct-head">
+        <div class="t">
+          <div><h1 id="aName">—</h1><div class="sub" id="aSub">—</div></div>
+          <div class="meeting" id="aMeet"></div>
+        </div>
+        <div id="aBanner"></div>
+        <div class="pipe" id="aPipe"></div>
+        <div id="aGate"></div>
+        <div class="tabs" role="tablist" aria-label="Account views">
+          <button role="tab" aria-selected="true" data-pane="report">Report card</button>
+          <button role="tab" aria-selected="false" data-pane="map">Decision map</button>
+          <button role="tab" aria-selected="false" data-pane="signals">Signals</button>
+          <button role="tab" aria-selected="false" data-pane="history">History</button>
+          <button role="tab" aria-selected="false" data-pane="brief">One-pager</button>
+        </div>
+      </div>
+      <div class="pane" id="pane"></div>
+    </div>
+  </section>
+
+  <section class="view" id="j2" role="tabpanel" aria-labelledby="t-j2">
+    <div class="stage">
+      <div class="phone">
+        <div class="pstat"><span>12:04</span><span class="r">Chakan · 4G</span></div>
+        <div class="pbody" id="pbody"></div>
+        <div class="pfoot" id="pfoot"></div>
+      </div>
+    </div>
+    <aside class="sidecar">
+      <div class="sh">
+        <h2>After the meeting</h2>
+        <p>Priya is in the plant car park. The old CRM wants fourteen fields. This wants ninety seconds.</p>
+      </div>
+      <div class="steps" id="stepList"></div>
+      <div class="never">
+        <h4>What she never does</h4>
+        <ul><li>Open a form</li><li>Type a field</li><li>Pick a stage from a dropdown</li><li>Write the follow-up</li><li>Remember the new contact</li><li>Chase her own calendar</li></ul>
+      </div>
+    </aside>
+  </section>
+</div>
+<div class="srcpanel" id="srcpanel" style="display:none"></div>
+
+<script>
+/* ============================ DATA ============================ */
+const MODELS = {
+  auto:{label:"Auto components", version:"v4.2",
+    learning:"Across 7 closed auto-components deals, <b>quality sign-off timing</b> predicted slippage better than procurement stance. Weight moved from committee access to qualification lead time."},
+  pharma:{label:"Pharma", version:"v2.8",
+    learning:"In pharma, <b>change-control burden</b> is the best predictor of cycle length. It carries nearly twice the weight it does in auto components."},
+  saas:{label:"SaaS", version:"v1.9",
+    learning:"In SaaS, <b>security review burden</b> kills more late-stage deals than price. The model raises it as soon as a second security contact appears."}
+};
+/* Every claim in the product points at one of these. The seller can open the original. */
+const SOURCES = {
+  "erp-reorder":{n:"Purchase order history", t:"ERP · internal", d:"pulled 3 Dec 2026", by:"SAP ECC · table EKKO, vendor 400213",
+    ex:"PO 4500219884 · 14 Aug · 1,200 L · cycle 47 d<br>PO 4500221430 · 02 Oct · 1,200 L · cycle <em>56 d</em><br>PO 4500223117 · 09 Dec · 1,200 L · cycle <em>68 d</em><br>Volume per order unchanged across all three."},
+  "ticket-40881":{n:"Ticket #40881", t:"Service desk · internal", d:"raised 14 Oct 2026", by:"Escalated, unresolved for 54 days",
+    ex:"&quot;Received drum lot L-2291 with visible particulate. Line stopped 3 h. This is the second time this year.&quot; — R. Menon, Maintenance<br><br>Internal note, 19 Oct: <em>credit note ₹2.4 L approved</em>. No outbound communication logged."},
+  "crm-mer2208":{n:"Opportunity MER-2208", t:"CRM · internal", d:"closed lost 29 Aug 2026", by:"Owner: P. Raghavan",
+    ex:"Closed lost. Reason code: <em>price</em>. Competitor: Hexford.<br>Our quote ₹412/L. Winning quote ₹383/L, a 7% gap.<br>Note: &quot;Deshpande said the number was the only issue.&quot;"},
+  "filing-q2":{n:"Q2 FY27 investor presentation", t:"Company filing · public", d:"published 11 Nov 2026", by:"Slide 14, Capex and capacity",
+    ex:"&quot;Capex programme of <em>₹180 Cr</em> approved for FY27. New forging line at Chakan, <em>commissioning February 2027</em>, adding 40,000 units of annual capacity against the committed OEM programme.&quot;"},
+  "call-q2":{n:"Q2 FY27 earnings call", t:"Transcript · public", d:"11 Nov 2026", by:"CFO Nandini Pillai, in Q&amp;A",
+    ex:"&quot;Gross margin is down <em>240 basis points</em> year on year and that is almost entirely <em>input cost pressure</em>. We are looking hard at consumable and tooling spend across both plants.&quot;"},
+  "jobs-chakan":{n:"Careers page", t:"Job postings · public", d:"checked 2 Dec 2026", by:"Three open roles at one plant",
+    ex:"Maintenance Engineer — Chakan — posted 14 Nov<br>Maintenance Engineer — Chakan — posted 21 Nov<br>Shift Maintenance Lead — Chakan — posted 28 Nov<br><em>Three open maintenance roles at Chakan.</em>"},
+  "li-qureshi":{n:"Farida Qureshi, profile", t:"LinkedIn · public", d:"job change Mar 2024", by:"Matched to your 2019–21 account records",
+    ex:"Senior Buyer, Meridian Auto Forgings · Mar 2024 to present<br>Buyer, <em>Bharat Gears</em> · Jun 2018 to Feb 2024<br><br>Your records: 11 orders placed by this buyer at Bharat Gears between 2019 and 2021."},
+  "press-hexford":{n:"Hexford announces Pune plant", t:"Trade press · public", d:"20 Nov 2026", by:"Autocar Professional",
+    ex:"&quot;Hexford Lubricants will build a blending plant at Talegaon, 18 km from the Chakan cluster. <em>Production is expected in Q3 2027.</em>&quot;"},
+  "bench-consumption":{n:"Consumption benchmark", t:"Derived · internal", d:"computed 5 Dec 2026", by:"40 comparable forging lines you supply",
+    ex:"Meridian, Chakan: 0.71 L per forged tonne<br>Median of 40 comparable lines: <em>0.64 L per forged tonne</em><br>Difference: <em>+11%</em><br><br>Confidence: medium. The comparable set is matched on press tonnage and alloy, not on cycle time."},
+  "orgchart-2024":{n:"Org chart, finance", t:"Document · internal", d:"uploaded Feb 2024", by:"From Deshpande's office, never refreshed",
+    ex:"Finance · CFO N. Pillai · Controller <em>I. Sheikh</em> · AP lead S. Gokhale<br><br><em>Two years and ten months old. Every name on it is unverified.</em>"},
+  "visit-2dec":{n:"Site visit note", t:"Your own note · internal", d:"2 Dec 2026", by:"Chakan, with D. Shetty",
+    ex:"&quot;Walked the new line footprint. Shetty said <em>mid-February or they lose the Tata programme</em>. Asked twice whether we could support qualification before then.&quot;"},
+  "capture-2dec":{n:"Your capture, 2 Dec", t:"Your own voice note · after the site visit", d:"2 Dec 2026, 16:41", by:"94 seconds, distilled into 6 changes",
+    ex:"&quot;… Shetty walked me round the footprint, he said <em>mid-February or they lose the Tata programme</em>. I asked twice about qualification, no straight answer. <em>Menon wasn&#39;t there</em>. Nobody would tell me who actually signs.&quot;<br><br>What it set in motion: deadline logged · Shetty → champion · <em>2 questions left open</em>."},
+  "deals-auto":{n:"Closed auto-components deals", t:"Derived · internal", d:"model v4.2, retuned 12 Nov 2026", by:"7 deals, 2024 to 2026",
+    ex:"Quality sign-off duration predicted slip in <em>7 of 7</em> deals.<br>Procurement stance predicted slip in 4 of 7.<br>Weight moved: committee access −3, qualification lead time +3."},
+  "fda-483":{n:"Form 483 observation", t:"Regulator · public", d:"March 2026", by:"USFDA inspection database",
+    ex:"Observation 2: &quot;Cleaning validation for shared equipment does not demonstrate <em>reproducible removal</em> of residues to the established limit.&quot;"},
+  "telemetry-kestrel":{n:"Trial telemetry", t:"Product · internal", d:"5 Dec 2026", by:"Workspace kestrel-prod",
+    ex:"Seats provisioned: 25<br>Seats with any session in 30 days: <em>4</em><br>Weekly active, last three weeks: 4, 4, 4<br><em>Flat.</em>"}
+};
+const PIPE = ["Inquiry","Meeting","Proposal","Agreement","Contract","Invoicing"];
+
+const ACCOUNTS = [
+{
+  id:"meridian", name:"Meridian Auto Forgings Ltd", industry:"auto",
+  sub:"Forgings & machined components · Chakan, Pune · 2,400 staff",
+  fit:86, fitWas:81, value:"₹3.4 Cr", pipe:1, meet:"Today 11:00 · Chakan plant",
+  why:"New forging line commissioning in February. Consumables have to be qualified before it runs.",
+  lever:{pts:"+7", t:"Close ticket #40881. The October complaint is the only factor scoring under half, and it is the first thing Menon will raise."},
+  factors:[
+    {n:"Capacity & tooling cycle", w:22, s:21, src:"filing-q2", ev:"₹180 Cr capex. New forging line at Chakan commissioning <em>Feb 2027</em>."},
+    {n:"Order & consumption history", w:20, s:18, src:"erp-reorder", ev:"14 orders since 2019, ₹2.9 Cr lifetime. Reorder cycle slipped 45 → <em>68 days</em>."},
+    {n:"Input cost exposure", w:18, s:15, src:"call-q2", ev:"Gross margin down 240 bps. CFO said “input cost pressure” twice on the Q2 call."},
+    {n:"Committee access", w:15, s:11, src:"orgchart-2024", ev:"7 of 10 people mapped. <em>No route to the CFO, who signs.</em>", tone:"low"},
+    {n:"Service history", w:13, s:6, src:"ticket-40881", ev:"One <em>escalated complaint open since 14 October</em>, plus 3 routine tickets.", tone:"bad"},
+    {n:"Qualification lead time", w:12, s:11, src:"deals-auto", ev:"Quality sign-off takes 6 weeks here, so a February line needs a <em>January decision</em>."}
+  ],
+  nodes:[
+    {id:"pillai", n:"Nandini Pillai", r:"CFO", team:"Finance", st:"unk", inf:5, lv:0, x:1,
+     note:"Signs this contract. You have never met her and no route exists. Ask Deshpande for the approval path today.", rel:"none", last:"Never"},
+    {id:"kulkarni", n:"Anil Kulkarni", r:"VP Manufacturing", team:"Operations", st:"neut", inf:5, lv:0, x:3,
+     note:"Economic sponsor. Reachable second-degree through Ritu Sharma on your team.", rel:"warm2", last:"12 Nov, site visit"},
+    {id:"deshpande", n:"Sanjay Deshpande", r:"GM Procurement", team:"Procurement", st:"neut", inf:4, lv:1, x:0.4,
+     note:"Owns the contract. Responsive but non-committal across two meetings.", rel:"direct", last:"24 Nov, call"},
+    {id:"sheikh", n:"Imran Sheikh", r:"Financial Controller", team:"Finance", st:"unk", inf:3, lv:1, x:1.6,
+     note:"Taken from a 2024 org chart and never confirmed. Treat as unverified.", rel:"none", last:"Never", stale:true},
+    {id:"shetty", n:"Deepak Shetty", r:"Plant Head, Chakan", team:"Operations", st:"champ", inf:4, lv:1, x:2.7,
+     note:"Your champion. Asked for the February timeline himself.", rel:"direct", last:"2 Dec, call"},
+    {id:"iyer", n:"Dr. Latha Iyer", r:"Head of Quality", team:"Quality", st:"unk", inf:4, lv:1, x:3.8,
+     note:"Signs every consumable spec, so she gates the decision. You have never met her.", rel:"none", last:"Never"},
+    {id:"nair", n:"Arvind Nair", r:"Legal Counsel", team:"Legal", st:"unk", inf:2, lv:1, x:4.9,
+     note:"Appears at contract stage only.", rel:"none", last:"Never"},
+    {id:"qureshi", n:"Farida Qureshi", r:"Senior Buyer", team:"Procurement", st:"champ", inf:3, lv:2, x:0,
+     note:"Bought from you at Bharat Gears, 2019 to 2021. Your warmest relationship in the account.", rel:"alumni", last:"1 Dec, email"},
+    {id:"rao", n:"Vikram Rao", r:"Category Buyer", team:"Procurement", st:"unk", inf:2, lv:2, x:1.1,
+     note:"Never met. No route found.", rel:"none", last:"Never"},
+    {id:"menon", n:"Rohit Menon", r:"Maintenance Manager", team:"Operations", st:"block", inf:3, lv:2, x:2.7,
+     note:"Raised the 2023 delivery misses in two of three meetings. The October complaint is his.", rel:"direct", last:"2 Dec, site"}
+  ],
+  edges:[["pillai","deshpande"],["pillai","sheikh"],["pillai","nair"],["kulkarni","shetty"],["kulkarni","iyer"],
+         ["deshpande","qureshi"],["deshpande","rao"],["shetty","menon"]],
+  siggroups:[
+    {k:"clock", n:"The clock", lede:"February is a real deadline, Hexford cannot reach it, and their maintenance is short-handed."},
+    {k:"money", n:"The money", lede:"Margin pressure at the top, a price loss in August, and stock running thinner than it should."},
+    {k:"wound", n:"The wound", lede:"One escalated complaint still open, and three routine ones underneath it."},
+    {k:"room", n:"The room", lede:"One buyer in there has bought from you before."}
+  ],
+  signals:[
+    {k:"int", type:"Complaint", hot:1, src:"ticket-40881", g:"wound", sys:"Service desk", d:"14 Oct",
+     so:"A complaint you could close <b>today</b> is costing you the room",
+     fact:"Ticket #40881, drum contamination, raised 14 Oct and still open. The credit note was approved internally and never communicated to them."},
+    {k:"int", type:"Past orders", warm:1, nw:1, src:"erp-reorder", g:"money", sys:"ERP", d:"3 Dec",
+     so:"They are running stock <b>thinner</b>, not buying less",
+     fact:"Reorder cycle stretched from 45 to 68 days while consumption held flat."},
+    {k:"int", type:"Lost deal", warm:1, src:"crm-mer2208", g:"money", sys:"CRM", d:"29 Aug",
+     so:"You lose this account on unit price and win it on <b>cost of consumption</b>",
+     fact:"August quote went to Hexford, 7% under, decided on price per litre."},
+    {k:"int", type:"Tickets", sys:"Service desk", g:"wound", d:"Nov",
+     so:"Three small irritations are still open underneath the big one",
+     fact:"Two on packaging, one on delivery scheduling. None escalated."},
+    {k:"ext", type:"Filings", src:"filing-q2", g:"clock", sys:"Investor deck", d:"11 Nov",
+     so:"<b>February</b> is a real deadline you can sell against",
+     fact:"₹180 Cr capex, new forging line at Chakan, commissioning Feb 2027. Investor presentation, slide 14."},
+    {k:"ext", type:"Earnings call", src:"call-q2", g:"money", sys:"Q2 transcript", d:"11 Nov",
+     so:"Finance is under margin pressure, so price will be fought hard",
+     fact:"CFO named input cost pressure twice. Gross margin down 240 bps year on year."},
+    {k:"ext", type:"Job postings", nw:1, src:"jobs-chakan", g:"clock", sys:"Careers page", d:"2 Dec",
+     so:"Maintenance is short-handed, which is why the reorder cycle slipped",
+     fact:"Three maintenance engineer roles open at Chakan, all posted since October."},
+    {k:"ext", type:"LinkedIn", src:"li-qureshi", g:"room", sys:"LinkedIn", d:"Mar 2024",
+     so:"One buyer in that room has <b>bought from you before</b>",
+     fact:"Farida Qureshi joined from Bharat Gears, where she was your buyer from 2019 to 2021."},
+    {k:"ext", type:"Trade press", src:"press-hexford", g:"clock", sys:"Autocar Pro", d:"20 Nov",
+     so:"Hexford cannot supply locally before Q3 2027, so February is <b>yours to lose</b>",
+     fact:"They announced a plant 18 km from Chakan. Production expected Q3 2027, not before."}
+  ],
+  history:{
+    stats:[["₹2.9 Cr","Lifetime value"],["14","Orders since 2019"],["3 of 7","Quotes won"],["68 days","Avg reorder, was 45"]],
+    ours:[
+      {d:"Mar 2019", h:"First order", b:"Trial pallet of cutting fluid for the Pune line. Won against the incumbent on lead time.", c:"good"},
+      {d:"2019–2021", h:"Steady supply, nine orders", b:"Reorders every 40 to 50 days, no service issues.", c:"good"},
+      {d:"Aug 2021", h:"Annual rate contract signed", b:"₹1.1 Cr, negotiated by Deshpande's predecessor.", c:"good"},
+      {d:"Jun 2023", h:"Three deliveries missed in one quarter", b:"Monsoon logistics. Menon escalated and has raised it in two of the last three meetings.", c:"bad"},
+      {d:"Aug 2026", h:"Quote lost to Hexford, 7% on unit price", b:"The brief that day led on product, not on cost of consumption.", c:"bad", src:"crm-mer2208"},
+      {d:"14 Oct 2026", h:"Drum contamination complaint", b:"Escalated. Credit note approved internally and never communicated. Still open.", c:"bad", src:"ticket-40881"},
+      {d:"2 Dec 2026", h:"Site visit, Chakan", b:"Shetty walked you through the new line and named the February deadline.", c:"", src:"visit-2dec"},
+      {d:"Today", h:"Meeting 4 of an expected 6", b:"Deshpande, Shetty, Kulkarni and Menon. Four of ten.", c:"now"}
+    ],
+    theirs:[
+      {d:"Mar 2024", h:"Farida Qureshi joins from Bharat Gears", b:"She bought from you at her previous employer, which is how you have any warmth in procurement.", c:"good", src:"li-qureshi"},
+      {d:"FY26", h:"Won a multi-year OEM programme", b:"The programme the Chakan line is being built for.", c:""},
+      {d:"11 Nov 2026", h:"₹180 Cr capex announced", b:"New forging line at Chakan, commissioning February.", c:"", src:"filing-q2"},
+      {d:"11 Nov 2026", h:"Margin down 240 bps", b:"CFO named input cost pressure twice on the earnings call.", c:"bad", src:"call-q2"},
+      {d:"20 Nov 2026", h:"Hexford announces a plant 18 km away", b:"Production expected Q3 2027, so not a threat to a February decision.", c:"", src:"press-hexford"},
+      {d:"Nov–Dec 2026", h:"Three maintenance roles open", b:"Short-handed maintenance explains the slipping reorder cycle.", c:"", src:"jobs-chakan"}
+    ],
+    indirect:[]
+  },
+  trigger:"A line commissioning in February needs its consumables qualified in January, and quality sign-off here takes six weeks. Maintenance is three engineers short, which is why reorder cycles are slipping. Finance is under margin pressure, so another price pitch loses the way August did. The opening is cost of consumption, and the clock is the qualification window.",
+  gate:{to:"Proposal", lede:"Proposal is blocked on three things. Two of them you can clear this week.",
+    items:[
+      {ok:1, t:"Need confirmed and sized", d:"Chakan line, February, about 1,200 L a month."},
+      {ok:1, t:"Technical fit proven here", d:"Qualified on the Pune line in 2019 and running since."},
+      {ok:0, t:"Spec owner engaged", d:"Dr. Iyer signs the spec and has never met you.", go:"Ask Shetty to introduce you this week."},
+      {ok:0, t:"Open service issue closed", d:"Ticket #40881, still open since 14 October.", go:"Chase the credit note today, before 11:00."},
+      {ok:0, t:"Budget authority mapped", d:"Nandini Pillai signs and you have no route to her.", go:"Ask Deshpande for the approval path."}
+    ]},
+  carried:[
+    "The <b>February deadline</b> you were told on 2 Dec is now the spine of this brief.",
+    "Shetty became a <b>champion</b> on your word, which is why the map is green there.",
+    "You asked twice who signs and got no answer. <b>It is question two today.</b>"
+  ],
+  carriedFoot:"Three of the eight facts in today's one-pager came out of your own ninety seconds after the last meeting. Nothing was typed.",
+  brief:{
+    shape:"First-serious-meeting brief · blocker in the room · customer deadline known",
+    when:"Today 11:00 · Chakan plant · 60 min",
+    who:"Deshpande, Shetty, Kulkarni, Menon. <mark>Four of the ten</mark> people who have to agree, and <mark>none of them signs</mark>.",
+    know:"Their reorder cycle is slipping, the Chakan line has to be supplied from February, and Hexford quotes <mark>7% under you</mark>.",
+    dont:"Their consumption per forged unit runs <mark>11% above the median</mark> of 40 comparable lines you supply. Their cost problem is <mark>how much they use</mark>, not what they pay.",
+    dontSrc:"bench-consumption",
+    leverage:"<mark>Qualification lead time.</mark> Hexford's plant cannot qualify a new consumable before Q3 2027. A spec signed in January makes the February line yours by default.",
+    leverageSrc:"press-hexford",
+    wound:"Ticket #40881 is still open and the credit note was <mark>approved but never communicated</mark>. Open with it, before Menon does.",
+    woundSrc:"ticket-40881",
+    qs:["What has to be true by mid-February for the Chakan line to run at rated output?",
+        {t:"Who signs off a new consumable spec, and <mark>how long did the last qualification take</mark>?",
+         from:"Asked 2 Dec · still open"},
+        "When maintenance is three engineers short, what gets dropped first?",
+        "Is the pressure from finance a <mark>unit price</mark> mandate or a <mark>total cost</mark> mandate?",
+        {t:"What did the October drum issue cost you, and what would make it <mark>closed in your eyes</mark>?",
+         from:"Asked 2 Dec · still open"}],
+    demo:"Consumption telemetry and the qualification timeline. <mark>Not the catalogue</mark>, not the price list.",
+    risks:["<b>Menon</b> will raise 2023 unprompted.",
+           "<b>Nandini Pillai</b> signs and you have <mark>no route to her</mark>.",
+           "<b>Dr. Iyer</b> gates the spec and has never met you. <mark>She is the critical path</mark>, not procurement."],
+    extras:[
+      {id:"pricing", n:"Pricing floor", on:false, h:"Pricing floor and give-get ladder",
+       b:"Floor is <mark>₹396/L</mark> at this volume. Hexford's August price was ₹383, which they cannot hold with Talegaon not yet built. Concede packaging before price, and ask for a 24-month term in exchange."},
+      {id:"compet", n:"Competitor sheet", on:false, h:"Hexford, in this account",
+       b:"Won the August quote at 7% under. Weak on technical service in Pune and has <mark>no local blending until Q3 2027</mark>. They cannot support a February qualification."},
+      {id:"legal", n:"Regulatory note", on:false, h:"Regulatory and contractual nuance",
+       b:"Consumables for an OEM-committed line need <mark>IATF 16949 traceability</mark> on every lot. Your Nashik plant is certified; confirm lot-level documentation is in the proposal."},
+      {id:"champ", n:"Champion pack", on:false, h:"What to leave with Shetty",
+       b:"A one-page internal argument he can forward: <mark>February risk, qualification clock, cost per tonne</mark>. Written for his audience, not yours."}
+    ]
+  }
+},
+{
+  id:"thevara", name:"Thevara Pharmachem", industry:"pharma",
+  sub:"API manufacturing · Ankleshwar · 1,100 staff",
+  fit:74, fitWas:70, value:"₹2.1 Cr", pipe:1, meet:"Wed 9 Dec 15:00 · Video",
+  why:"A regulatory observation on cleaning validation is forcing a change of process consumables.",
+  lever:{pts:"+9", t:"Get a procurement name from Dr. Pillai on Wednesday. Deals here are lost late when procurement arrives cold."},
+  factors:[
+    {n:"Regulatory & approval pipeline", w:24, s:22, src:"fda-483", ev:"Form 483 observation in March on <em>cleaning validation</em>. Remediation due Q4."},
+    {n:"Change-control burden", w:18, s:9, ev:"Any consumable change needs a <em>3-stage validation</em>. Slow to switch, slow to lose.", tone:"low"},
+    {n:"Quality events & audits", w:16, s:14, ev:"Two deviations logged against the incumbent's lot consistency."},
+    {n:"Order & consumption history", w:16, s:6, ev:"No purchase history. Two sample orders only.", tone:"bad"},
+    {n:"Committee access", w:14, s:12, ev:"QA head and plant head engaged. <em>No procurement contact at all.</em>"},
+    {n:"Pricing & patent pressure", w:12, s:11, ev:"Two of three key molecules go off-patent in FY28."}
+  ],
+  nodes:[
+    {id:"pillai2", n:"Dr. Suresh Pillai", r:"Head of QA", team:"Quality", st:"champ", inf:5, lv:0, x:1, note:"Raised the validation gap with you directly. Decision maker on the spec.", rel:"direct", last:"25 Nov"},
+    {id:"varma", n:"Ganesh Varma", r:"Plant Head", team:"Operations", st:"neut", inf:4, lv:0, x:3, note:"Met at CPHI. First-degree connection.", rel:"direct", last:"18 Nov"},
+    {id:"joshi", n:"Meera Joshi", r:"QA Specialist", team:"Quality", st:"neut", inf:3, lv:1, x:0.9, note:"Runs the validation protocol. Has not answered the pack in 11 days.", rel:"direct", last:"25 Nov"},
+    {id:"proc", n:"Unmapped", r:"Procurement", team:"Procurement", st:"unk", inf:4, lv:1, x:3, note:"No name, no face. The single biggest gap in this deal.", rel:"none", last:"Never", stale:true}
+  ],
+  edges:[["pillai2","joshi"]],
+  siggroups:[
+    {k:"clock", n:"Their deadline, not yours", lede:"A regulator set the date. The cost pressure that would help you is two years out."},
+    {k:"stand", n:"Where you stand", lede:"Performance is proven, procurement is not, and they have gone quiet on a pack they asked for."}
+  ],
+  signals:[
+    {k:"ext", type:"Regulatory", hot:1, src:"fda-483", g:"clock", sys:"FDA database", d:"Mar 2026",
+     so:"A regulator, not you, is setting their <b>deadline</b>",
+     fact:"USFDA Form 483 observation on cleaning validation. Remediation commitments due Q4 FY27."},
+    {k:"ext", type:"Filings", sys:"Annual report", g:"clock", d:"Sep 2026",
+     so:"Cost pressure is coming in FY28, so do not lead on price now",
+     fact:"Two molecules go off-patent in FY28."},
+    {k:"int", type:"Past orders", sys:"ERP", g:"stand", d:"Jul 2026",
+     so:"Performance is proven. <b>Procurement is not</b>",
+     fact:"Two sample orders in July, both approved on performance. No commercial order since."},
+    {k:"int", type:"Email", sys:"Email", d:"25 Nov", g:"stand",
+     so:"Eleven days of silence on a pack <b>they asked for</b>",
+     fact:"Validation pack sent to Meera Joshi on 25 Nov, no reply."}
+  ],
+  history:{stats:[["₹0","Lifetime value"],["2","Sample orders"],["0 of 1","Quotes won"],["8 months","Since first contact"]],
+    ours:[
+      {d:"Apr 2026", h:"First contact at CPHI", b:"Ganesh Varma, plant head. Interested in lot consistency.", c:""},
+      {d:"Jul 2026", h:"Two sample orders", b:"Both passed on performance.", c:"good"},
+      {d:"Sep 2026", h:"Dr. Pillai raises the validation gap", b:"They approached you, prompted by the March observation.", c:"good"},
+      {d:"25 Nov 2026", h:"Validation pack sent", b:"No reply in 11 days.", c:"bad"},
+      {d:"Wednesday", h:"Call 2 of an expected 5", b:"Dr. Pillai and Meera Joshi. No procurement.", c:"now"}
+    ],
+    theirs:[
+      {d:"Mar 2026", h:"USFDA Form 483 observation", b:"Cleaning validation for shared equipment. Remediation commitments due Q4 FY27.", c:"bad", src:"fda-483"},
+      {d:"Jun 2026", h:"Two deviations against the incumbent supplier", b:"Lot consistency, logged in their quality system and mentioned to you by Dr. Pillai.", c:"bad"},
+      {d:"Sep 2026", h:"Two molecules go off-patent in FY28", b:"Cost pressure is coming, but it is not here yet.", c:""}
+    ],
+    indirect:[]
+  },
+  trigger:"A regulator wrote the business case for them. Their remediation deadline is a date you can work backwards from, and their switching cost works in your favour once you are the qualified option. The risk is procurement arriving late and cold.",
+  gate:{to:"Proposal", lede:"Pharma gates on paper, not on price. Three of the four are documents you have not got back.",
+    items:[
+      {ok:1, t:"Samples qualified", d:"Two sample orders in July, both approved on performance."},
+      {ok:0, t:"Validation pack accepted", d:"Sent to Meera Joshi on 25 November. No reply in 11 days.", go:"Call Joshi rather than email again."},
+      {ok:0, t:"Change-control pathway agreed", d:"Nobody has told you how a new consumable enters their protocol.", go:"Ask Dr. Pillai which route applies."},
+      {ok:0, t:"Procurement engaged", d:"You have never met anyone from procurement here.", go:"Ask Varma who runs the category."}
+    ]},
+  brief:{shape:"Qualification call · regulator-driven deadline · buyer absent",
+    when:"Wed 9 Dec 15:00 · video · 45 min",
+    who:"Dr. Pillai (QA) and Meera Joshi (validation). Procurement is absent, which is the problem.",
+    know:"Their cleaning validation has an open observation with a deadline.",
+    dont:"You have run this protocol at two other API sites and can hand over a <mark>pre-filled 3-stage pack</mark>, which removes about <mark>five weeks</mark> of their work.",
+    leverage:"Change-control burden. It is why they are slow to switch, and why they will not switch away.",
+    wound:"Your pack has sat unanswered for 11 days. Ask what stalled it rather than resending it.",
+    qs:["What date does the remediation commitment actually land on?","Who signs the validation protocol, and are they resourced this quarter?","What stalled the pack we sent on the 25th?","When procurement joins, what will they be measured on?","What did the incumbent's lot deviations cost you in batch time?"],
+    demo:"The pre-filled validation pack, and nothing else.",
+    risks:["<b>No procurement contact.</b> Get the name on Wednesday.","If the incumbent remediates first, your window closes."]}
+},
+{
+  id:"kestrel", name:"Kestrel Logistics Cloud", industry:"saas",
+  sub:"Fleet telematics SaaS · Bengaluru · 180 staff",
+  fit:61, fitWas:64, value:"₹88 L", pipe:1, meet:"Fri 11 Dec 11:30 · Video",
+  why:"Series B money is in the bank, but the trial is flat and a second security reviewer just appeared.",
+  lever:{pts:"+11", t:"Revive the 21 dormant seats before Friday. Flat usage is the real risk here, not price."},
+  factors:[
+    {n:"Headcount & hiring velocity", w:22, s:19, ev:"Ops headcount up <em>38% in 9 months</em>. 14 roles open."},
+    {n:"Funding & runway", w:20, s:18, ev:"₹310 Cr Series B closed in September. Budget exists."},
+    {n:"Tech-stack fit", w:18, s:13, ev:"Already on two of your three integration points."},
+    {n:"Usage & seat expansion", w:16, s:5, src:"telemetry-kestrel", ev:"<em>Only 4 of 25 provisioned seats active</em>, flat for three weeks.", tone:"bad"},
+    {n:"Committee access", w:14, s:10, ev:"VP Ops engaged. CTO silent since 14 November.", tone:"low"},
+    {n:"Security review burden", w:10, s:3, ev:"A <em>second security reviewer</em> joined on 1 Dec. Historically a six-week signal.", tone:"bad"}
+  ],
+  nodes:[
+    {id:"tanvi", n:"Tanvi Krishnan", r:"CTO", team:"Engineering", st:"unk", inf:5, lv:0, x:1, note:"Positive on the first call, silent since 14 November.", rel:"direct", last:"14 Nov", stale:true},
+    {id:"shah", n:"Priyanka Shah", r:"Finance Lead", team:"Finance", st:"neut", inf:3, lv:0, x:3, note:"Asked for annual rather than monthly terms, which is a good sign.", rel:"direct", last:"28 Nov"},
+    {id:"rahul", n:"Rahul Iyengar", r:"VP Operations", team:"Operations", st:"champ", inf:4, lv:1, x:0.9, note:"Ran the trial himself. Your champion.", rel:"direct", last:"5 Dec"},
+    {id:"dev", n:"Dev Arora", r:"Security Engineer", team:"Engineering", st:"block", inf:3, lv:1, x:2.4, note:"Joined the thread on 1 December with a 92-item questionnaire.", rel:"none", last:"1 Dec"}
+  ],
+  edges:[["tanvi","dev"],["tanvi","rahul"]],
+  siggroups:[
+    {k:"stall", n:"Why it is stalling", lede:"The trial is dying quietly and a second security reviewer has just joined."},
+    {k:"need", n:"Why they still need you", lede:"They have the money and the problem is outgrowing their headcount."}
+  ],
+  signals:[
+    {k:"int", type:"Product usage", hot:1, nw:1, src:"telemetry-kestrel", g:"stall", sys:"Telemetry", d:"5 Dec",
+     so:"The trial is <b>dying quietly</b> and nobody has told you",
+     fact:"4 of 25 seats active, flat for three weeks."},
+    {k:"int", type:"Email", nw:1, sys:"Email", d:"1 Dec", g:"stall",
+     so:"A second security reviewer has historically cost you <b>six weeks</b>",
+     fact:"Joined the thread on 1 Dec with a 92-item questionnaire. Same pattern in 11 past deals."},
+    {k:"ext", type:"Funding", sys:"Press release", g:"need", d:"18 Sep",
+     so:"They have the money and an investor pushing operational tooling",
+     fact:"₹310 Cr Series B closed in September."},
+    {k:"ext", type:"Job postings", nw:1, sys:"Careers page", d:"4 Dec", g:"need",
+     so:"The problem you solve is growing faster than they can hire",
+     fact:"14 open operations roles, up from 6 in September."}
+  ],
+  history:{stats:[["₹0","Lifetime value"],["25","Seats provisioned"],["4","Seats ever used"],["7 weeks","In trial"]],
+    ours:[
+      {d:"18 Oct 2026", h:"Inbound inquiry", b:"Rahul Iyengar, shortly after the Series B.", c:""},
+      {d:"2 Nov 2026", h:"Trial started, 25 seats", b:"Rahul provisioned the team himself.", c:"good"},
+      {d:"14 Nov 2026", h:"CTO call", b:"Tanvi Krishnan positive on architecture. Silent since.", c:""},
+      {d:"1 Dec 2026", h:"Security reviewer joins the thread", b:"92-item questionnaire attached.", c:"bad"},
+      {d:"5 Dec 2026", h:"Usage flat at 4 seats", b:"Three weeks without growth.", c:"bad", src:"telemetry-kestrel"},
+      {d:"Friday", h:"Call 3 of an expected 4", b:"Rahul only. Nobody from engineering.", c:"now"}
+    ],
+    theirs:[
+      {d:"18 Sep 2026", h:"₹310 Cr Series B", b:"Lead investor pushes operational tooling across the portfolio.", c:"good"},
+      {d:"Q3 2026", h:"Ops headcount up 38% in nine months", b:"14 roles still open.", c:""},
+      {d:"Nov 2026", h:"Second security hire", b:"They are building a security function, which is why reviews are getting heavier.", c:"bad"}
+    ],
+    indirect:[]
+  },
+  trigger:"The money and the pain are both real, but the trial is flat and security has arrived. The score fell three points this week for that reason. Friday is about reviving usage and getting the CTO back in the room, not about commercials.",
+  gate:{to:"Proposal", lede:"The money and the champion are there. Usage and security are what is holding it.",
+    items:[
+      {ok:1, t:"Technical validation", d:"Tanvi Krishnan positive on architecture on 14 November."},
+      {ok:1, t:"Budget exists", d:"₹310 Cr Series B closed in September."},
+      {ok:0, t:"Usage threshold", d:"4 of 25 seats active, flat for three weeks. Nobody buys a tool nobody uses.", go:"Get Rahul to name five people and onboard them this week."},
+      {ok:0, t:"Security review cleared", d:"92-item questionnaire, second reviewer joined 1 December.", go:"Send the completed pack before they ask twice."}
+    ]},
+  brief:{shape:"Trial-rescue call · champion only · usage falling",
+    when:"Fri 11 Dec 11:30 · video · 30 min",
+    who:"Rahul Iyengar (VP Ops). Nobody from engineering, which is the gap.",
+    know:"They are hiring fast and ops tooling has to scale.",
+    dont:"<mark>Only 4 of their 25 seats</mark> have ever been used. Bring it as a shared problem, not a scoreboard.",
+    leverage:"Their hiring rate. Every new ops hire makes the manual process more expensive.",
+    wound:"The 92-item questionnaire. Offer your completed pack and take six weeks off the clock.",
+    qs:["Which four people use it, and what are the other 21 doing instead?","What changed for Tanvi after 14 November?","Is Dev's review a gate or a formality?","What does the next ops hire cost you, all in?","If this were live in January, what would it have to have done by March?"],
+    demo:"Nothing new. Fix activation for the 21 dormant seats on the call.",
+    risks:["<b>Flat usage</b> is the risk, not price.","<b>CTO silence</b> plus a security reviewer is the pattern that killed the Nagpur deal."]}
+},
+{ id:"navrang", name:"Navrang Castings", industry:"auto", sub:"Grey iron castings · Kolhapur", fit:52, fitWas:52,
+  value:"₹1.2 Cr", pipe:0, meet:"", below:true, why:"Capacity flat, no trigger. Nurture sequence running.",
+  factors:[{n:"Capacity & tooling cycle",w:22,s:9,ev:"No capex announced in 18 months.",tone:"low"},
+    {n:"Order & consumption history",w:20,s:8,ev:"One trial order in 2024.",tone:"low"},
+    {n:"Input cost exposure",w:18,s:13,ev:"Margin pressure visible, no stated programme."},
+    {n:"Committee access",w:15,s:9,ev:"Two contacts, both junior."},
+    {n:"Service history",w:13,s:8,ev:"Clean. No tickets."},
+    {n:"Qualification lead time",w:12,s:5,ev:"Never qualified a spec with them.",tone:"low"}]},
+{ id:"ashwa", name:"Ashwa Biosciences", industry:"pharma", sub:"CDMO · Hyderabad", fit:38, fitWas:41,
+  value:"₹60 L", pipe:0, meet:"", below:true, why:"No regulatory trigger and no budget cycle until FY28.",
+  history:{
+    stats:[["None","Prior business"],["0","Orders ever"],["2","Approaches, unanswered"],["3","Indirect links"]],
+    ours:[],
+    theirs:[
+      {d:"2019", h:"Founded as a CDMO spin-out", b:"From Ashwa Labs. Small-molecule contract manufacturing.", c:""},
+      {d:"Mar 2024", h:"Signed a 5-year supply agreement", b:"With your competitor Hexford. Locked until the 2028 validation review.", c:"bad"},
+      {d:"Jan 2026", h:"New Head of Quality appointed", b:"Dr. Anand Rao, from Thevara Pharmachem.", c:""},
+      {d:"Sep 2026", h:"Clean regulatory record", b:"No observations in three inspections. Nothing is forcing a change.", c:""},
+      {d:"Nov 2026", h:"No capex, no new lines", b:"Flat capacity announcements for two years.", c:""}
+    ],
+    indirect:[
+      "<b>Dr. Anand Rao</b>, their new Head of Quality, came from <b>Thevara Pharmachem</b>, where you are mid-deal. If Thevara closes well, you inherit a reference he already trusts.",
+      "You supply <b>four CDMOs of similar size</b> in Hyderabad. Their consumption benchmark is the argument you would make here.",
+      "Their incumbent is <b>Hexford</b>, who also beat you at Meridian in August. The same counter-position applies: cost of consumption, not unit price."
+    ]
+  },
+  factors:[{n:"Regulatory & approval pipeline",w:24,s:6,ev:"No observations, nothing pending.",tone:"bad"},
+    {n:"Change-control burden",w:18,s:4,ev:"Locked to the incumbent until the 2028 review.",tone:"bad"},
+    {n:"Quality events & audits",w:16,s:9,ev:"Clean record."},
+    {n:"Order & consumption history",w:16,s:4,ev:"None.",tone:"bad"},
+    {n:"Committee access",w:14,s:9,ev:"One contact in QA."},
+    {n:"Pricing & patent pressure",w:12,s:6,ev:"Not a stated priority.",tone:"low"}]},
+{ id:"hollowbrook", name:"Hollowbrook Metals", industry:"auto", sub:"Sheet metal · Aurangabad", fit:24, fitWas:30,
+  value:"₹45 L", pipe:0, meet:"", below:true, why:"Two unanswered approaches and a credit flag from October.",
+  factors:[{n:"Capacity & tooling cycle",w:22,s:4,ev:"Line idled in September.",tone:"bad"},
+    {n:"Order & consumption history",w:20,s:6,ev:"Last order 2023.",tone:"bad"},
+    {n:"Input cost exposure",w:18,s:7,ev:"Severe, but they cannot spend.",tone:"bad"},
+    {n:"Committee access",w:15,s:4,ev:"Both contacts have left.",tone:"bad"},
+    {n:"Service history",w:13,s:2,ev:"Credit flag raised in October.",tone:"bad"},
+    {n:"Qualification lead time",w:12,s:1,ev:"Not applicable.",tone:"bad"}]}
+];
+
+const STANCE = {champ:"Champion", block:"Blocker", neut:"Neutral", unk:"Unmapped"};
+const STCOL = {champ:"var(--good)", block:"var(--bad)", neut:"var(--warn)", unk:"var(--ink-3)"};
+const REL = {direct:"You know them", warm2:"Warm, second degree", alumni:"Bought from you before", none:"No route"};
+
+/* ============================ JOURNEY 1 ============================ */
+let current = ACCOUNTS[0], pane = "report", selNode = null, sigFilter = "All";
+const esc = s => String(s).replace(/&(?![a-z#]+;)/g,"&amp;").replace(/</g,"&lt;");
+const cite = id => {
+  const src = SOURCES[id]; if(!src) return "";
+  return `<button class="cite" data-src="${id}" title="Open the source">
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 7h10v10M7 17 17 7"/></svg>${esc(src.n)}</button>`;
+};
+let openSrc = null, gateOpen = false, openDraft = null;
+let captured = false;   // the capture happened
+let applied  = false;   // and she chose to let it change this view
+function renderSrc(){
+  const el = document.getElementById("srcpanel");
+  if(!openSrc || !SOURCES[openSrc]){ el.innerHTML = ""; el.style.display = "none"; return; }
+  const x = SOURCES[openSrc];
+  el.style.display = "flex";
+  el.innerHTML = `<div class="inner">
+    <div class="sh">
+      <span class="k"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 13h6M9 17h4"/></svg></span>
+      <b>${esc(x.n)}</b><span>${esc(x.t)} · ${esc(x.d)}</span>
+      <button data-closesrc aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="ex">${x.ex}</div>
+    <div class="ft"><span><b>Where it comes from:</b> ${esc(x.by)}</span></div>
+  </div>`;
+}
+document.addEventListener("click", e => {
+  const hb = e.target.closest("[data-hist]");
+  if(hb){ selHist = hb.dataset.hist; renderPane(); return; }
+  const jb = e.target.closest("[data-jump]");
+  if(jb){ current = ACCOUNTS.find(a=>a.id===jb.dataset.jump); pane = "history"; gateOpen = false; selHist = null;
+    renderRail(); renderHead(); renderPane(); return; }
+  const vb = e.target.closest("[data-view]");
+  if(vb){ applied = vb.dataset.view==="updated"; gateOpen = applied; renderRail(); renderHead(); renderPane();
+    if(applied) window.scrollTo(0,0); return; }
+  if(e.target.closest("[data-gate]")){ gateOpen = !gateOpen; renderHead(); return; }
+  const c = e.target.closest("[data-src]");
+  if(c){ openSrc = c.dataset.src; renderSrc(); return; }
+  if(e.target.closest("[data-closesrc]")){ openSrc = null; renderSrc(); return; }
+  if(openSrc && !e.target.closest(".srcpanel")){ openSrc = null; renderSrc(); }
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape" && openSrc){ openSrc = null; renderSrc(); } });
+
+const initials = n => n.split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+
+function liveFit(a){ return (applied && a.id==="meridian") ? derive().fit : a.fit; }
+function renderRail(){
+  const above = ACCOUNTS.filter(a=>!a.below), below = ACCOUNTS.filter(a=>a.below);
+  document.getElementById("railCount").textContent = above.length + " of 61 worth this week";
+  const card = a => `<button class="acct${a.below?" dim":""}" data-id="${a.id}" aria-pressed="${a.id===current.id}">
+      <span class="r1"><span class="nm">${esc(a.name)}</span><span class="fit num">${liveFit(a)}</span></span>
+      <span class="bar"><i style="width:${liveFit(a)}%"></i></span>
+      <span class="r2"><span>${MODELS[a.industry].label}</span><span>·</span><span class="num">${a.value}</span>
+      ${a.history && !(a.history.ours||[]).length?`<span class="nohist">no history</span>`:""}
+      ${a.meet?`<span style="margin-left:auto;color:var(--accent);font-weight:600">${esc(a.meet.split(" · ")[0])}</span>`:""}</span>
+    </button>`;
+  document.getElementById("railList").innerHTML = above.map(card).join("")
+    + `<div class="cut"><i></i>not worth this week<i></i></div>` + below.map(card).join("");
+}
+
+function renderHead(){
+  document.getElementById("aName").textContent = current.name;
+  document.getElementById("aSub").textContent = current.sub + " · " + MODELS[current.industry].label + " model";
+  const m = document.getElementById("aMeet");
+  m.innerHTML = current.meet ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg><span>${esc(current.meet)}</span>` : "";
+  m.style.display = current.meet ? "" : "none";
+  const gi = gateItems(current), met = gi.filter(x=>x.ok).length;
+  const frac = gi.length ? met/gi.length : 0;
+  document.getElementById("aPipe").innerHTML = PIPE.map((sName,i)=>
+    `<span class="ps ${i<current.pipe?"done":i===current.pipe?"now":""}">
+      <i>${i===current.pipe&&gi.length?`<b style="width:${Math.round(frac*100)}%"></b>`:""}</i>
+      <span>${sName}${i===current.pipe&&gi.length?` · ${met}/${gi.length}`:""}</span></span>`).join("");
+  const bw = document.getElementById("aBanner");
+  if(captured && current.id==="meridian"){
+    bw.innerHTML = applied
+      ? `<div class="stale on"><span class="bi">✓</span>
+          <div><b>Updated 12:08, from your own capture.</b>
+            <span>This is the account after today's meeting, not the one you read this morning.</span></div>
+          <button data-view="morning">Show the 09:42 view</button></div>`
+      : `<div class="stale"><span class="bi">!</span>
+          <div><b>You are looking at the 09:42 version of this account.</b>
+            <span>Your capture at 12:08 changes five things here, including the close date and who is in the room. Nothing has been applied to this view yet.</span></div>
+          <button class="pri" data-view="updated">Show me what changed</button></div>`;
+  } else bw.innerHTML = "";
+  const g = current.gate, gw = document.getElementById("aGate");
+  if(!g){ gw.innerHTML = ""; return; }
+  const items = gateItems(current);
+  const open = items.filter(x=>!x.ok).length;
+  gw.innerHTML = `<button class="gatebtn" data-gate aria-expanded="${gateOpen}">
+      <b>${open===0?"Ready for "+g.to:open+" thing"+(open===1?"":"s")+" between here and "+g.to}</b>
+      <span>${gateOpen?"Hide":"What moves it"}</span></button>
+    ${gateOpen?`<div class="gate"><p class="gl">${esc(appliedNow(current)&&open<3?"Spec owner engaged closed in the meeting you just left. The stage moves on its own when the last two are clear.":g.lede)}</p>
+      ${items.map(x=>`<div class="gi ${x.ok?"done":""}">
+        <i>${x.ok?"✓":""}</i>
+        <div><b>${esc(x.t)}</b><span>${esc(x.d)}</span>
+        ${x.go?`<em>${esc(x.go)}</em>`:""}</div></div>`).join("")}
+      <p class="gf">Nobody drags this account to the next column. The stage is what these conditions say it is.</p></div>`:""}`;
+}
+function gateItems(a){
+  if(!a.gate) return [];
+  if(!(applied && a.id==="meridian")) return a.gate.items;
+  return a.gate.items.map(x => x.t==="Spec owner engaged"
+    ? {ok:1, t:"Spec owner engaged", d:"Dr. Iyer named as the signer today. Thursday 11:00 held, Shetty introducing."}
+    : x);
+}
+function appliedNow(a){ return applied && a.id==="meridian"; }
+
+function justChanged(){
+  const D = derive();
+  return [
+    `Match <b>86 → ${D.fit}</b>, on ${[D.kav.pts&&"committee access", D.clk.pts&&"the qualification window", D.men.pts&&"service history"].filter(Boolean).join(", ")||"nothing yet"}.`,
+    `<b>Kavita Bhat</b> is in the decision map, ${D.kav.stance==="proxy"?"as your route to the CFO":D.kav.stance==="owner"?"owning the price decision":"with her mandate still unknown"}. Eleven people now, not ten.`,
+    D.clk.holds ? `Close date <b>${D.clk.date}</b>, pulled forward ${D.clk.days} days.` : `Close date unchanged. The January date is still unconfirmed.`,
+    `<b>Spec owner engaged</b> has closed. Two things now stand between here and Proposal, not three.`,
+    `${D.men.lever?"The October complaint is still the biggest lever.":"The October complaint has come off the brief."}`
+  ];
+}
+function reportPane(a){
+  const mo = MODELS[a.industry], d0 = a.fit - a.fitWas;
+  const live = appliedNow(a) ? derive().fit : a.fit;
+  const d = appliedNow(a) ? live - a.fit : d0;
+  return `<div class="grid2">
+    <div class="card">
+      <h3>Client–service match <span class="tag">${mo.label} model ${mo.version}</span></h3>
+      <div class="body">
+        <div class="score">
+          <div class="big num">${live}</div>
+          <div>
+            <div class="lbl">How well what you sell fits what they need now<span>Scored against ${mo.label.toLowerCase()} deals you have closed</span></div>
+            <div class="delta" style="margin-top:7px;${d<0?"color:var(--bad);background:var(--bad-soft)":""}">${d>=0?"▲":"▼"} ${Math.abs(d)} ${appliedNow(a)?"since noon":"this week"}</div>
+          </div>
+        </div>
+        ${appliedNow(a)?`<div class="justchanged"><h5>Changed in the last eight minutes</h5>
+          <ul>${justChanged().map(x=>`<li>${x}</li>`).join("")}</ul>
+          <p class="cfoot">You did not open this screen to make any of that happen. You spoke for ninety-four seconds in a car park.</p></div>`:""}
+        ${a.carried?`<div class="carried"><h5>Carried from ${appliedNow(a)?"the meeting before this one":"your last meeting"}${cite("capture-2dec")}</h5>
+          <ul>${a.carried.map(c=>`<li>${c}</li>`).join("")}</ul>
+          <p class="cfoot">${esc(a.carriedFoot)}</p></div>`:""}
+        ${a.lever?`<div class="lever"><span class="pt">${a.lever.pts}</span><div><b>Biggest lever</b><p>${esc(a.lever.t)}</p></div></div>`:""}
+        <div class="factors">${a.factors.map(f=>`<div class="f">
+            <span class="fn">${esc(f.n)}</span><span class="fv">${f.s} / ${f.w}</span>
+            <span class="track"><i class="${f.tone||""}" style="width:${Math.round(f.s/f.w*100)}%"></i></span>
+            <span class="ev">${f.ev}${cite(f.src)}</span></div>`).join("")}</div>
+        <div class="model"><b>The model learns.</b> ${mo.learning}${a.industry==="auto"?cite("deals-auto"):""}</div>
+      </div>
+    </div>
+    <div style="display:grid;gap:14px">
+      <div class="card"><h3>Why it is on your list</h3><div class="body" style="font-size:13.5px;line-height:1.55">${esc(a.why)}</div></div>
+      <div class="card"><h3>Deal</h3><div class="body" style="display:grid;gap:9px;font-size:13px">
+        <div style="display:flex"><span style="color:var(--ink-2);flex:1">Value</span><b class="num">${a.value}</b></div>
+        <div style="display:flex"><span style="color:var(--ink-2);flex:1">Stage</span><b>${PIPE[a.pipe]}</b></div>
+        <div style="display:flex"><span style="color:var(--ink-2);flex:1">People with a say</span><b>${(a.nodes?a.nodes.length:0) + (appliedNow(a)?1:0)} mapped</b></div>
+      </div></div>
+    </div>
+  </div>`;
+}
+
+function mapPane(a){
+  if(!a.nodes) return belowNote(a,"No people mapped. The model does not spend research budget below the line.");
+  const head = `<div class="maptools">
+      <span style="font-size:12.5px;color:var(--ink-2)"><b style="color:var(--ink)">${a.nodes.length} people with a say.</b> Width is influence, colour is where they stand, a dashed box is unverified, and a line is a reporting line drawn downwards from whoever they report to.</span>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--good)"></i>Champion</span>
+        <span><i class="dot" style="background:var(--bad)"></i>Blocker</span>
+        <span><i class="dot" style="background:var(--warn)"></i>Neutral</span>
+        <span><i class="dot"></i>Unmapped</span>
+        <span><i class="dot" style="background:var(--bad-soft);border:1px solid var(--bad)"></i>No route to them</span>
+      </div></div>`;
+  const colW = 178, rowH = 116, padX = 26, padY = 24;
+  const maxLv = Math.max(...a.nodes.map(n=>n.lv)), maxX = Math.max(...a.nodes.map(n=>n.x));
+  const W = padX*2 + maxX*colW + 190, H = padY*2 + maxLv*rowH + 60;
+  const pos = {}; a.nodes.forEach(n => pos[n.id] = {x: padX + n.x*colW + 78, y: padY + n.lv*rowH + 26});
+  const lines = a.edges.map(e=>{
+    const A = pos[e[0]], B = pos[e[1]], my = (A.y + B.y)/2;
+    return `<path d="M${A.x} ${A.y+26} L${A.x} ${my} L${B.x} ${my} L${B.x} ${B.y-26}" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>`;
+  }).join("");
+  const boxes = a.nodes.map(n=>{
+    const p = pos[n.id], w = 92 + n.inf*13, h = 52, col = STCOL[n.st], sel = selNode === n.id;
+    return `<g class="node" data-node="${n.id}" tabindex="0" role="button" aria-label="${esc(n.n)}, ${esc(n.r)}, ${STANCE[n.st]}">
+      <rect x="${p.x-w/2}" y="${p.y-h/2}" width="${w}" height="${h}" rx="9"
+        fill="${sel?"var(--accent-soft)":"var(--surface)"}" stroke="${sel?"var(--accent)":col}"
+        stroke-width="${sel?2.5:1.6}" ${n.stale?'stroke-dasharray="5 3"':""}/>
+      <rect x="${p.x-w/2}" y="${p.y-h/2}" width="4" height="${h}" rx="2" fill="${col}"/>
+      <text x="${p.x-w/2+13}" y="${p.y-4}" font-family="var(--display)" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(n.n)}</text>
+      <text x="${p.x-w/2+13}" y="${p.y+13}" font-family="var(--body)" font-size="10.5" fill="var(--ink-2)">${esc(n.r)}</text>
+      <text x="${p.x-w/2+13}" y="${p.y-h/2-6}" font-family="var(--body)" font-size="9" font-weight="600"
+        letter-spacing="0.6" fill="${sel?"var(--accent)":"var(--ink-3)"}">${esc(n.team.toUpperCase())}</text>
+      ${n.rel==="none"?`<circle cx="${p.x+w/2-11}" cy="${p.y-h/2+11}" r="5" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="1"/>`:""}
+    </g>`;
+  }).join("");
+  const sel = a.nodes.find(n=>n.id===selNode) || a.nodes.find(n=>n.st==="unk" && n.rel==="none") || a.nodes[0];
+  const detail = `<div class="detail">
+      <span class="av">${initials(sel.n)}</span>
+      <h4>${esc(sel.n)}</h4><span class="pill ${sel.st}">${STANCE[sel.st]}</span>
+      <span class="rl">${esc(sel.r)} · ${esc(sel.team)} · ${REL[sel.rel]} · last contact ${esc(sel.last)}</span>
+      <span class="pa">${esc(sel.note)}${sel.stale?cite("orgchart-2024"):""}</span>
+    </div>`;
+  const teams = [...new Set(a.nodes.map(n=>n.team))];
+  const list = `<h4 class="listhd">Everyone, by team</h4>
+    <div class="listview">${teams.map(t=>`<div class="team ${sel.team===t?"sel":""}">
+      <div class="th">${esc(t)}<span style="margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-3)">${a.nodes.filter(n=>n.team===t).length}</span></div>
+      ${a.nodes.filter(n=>n.team===t).map(p=>`<div class="person" data-node="${p.id}" tabindex="0" role="button">
+        <span class="av">${initials(p.n)}</span><span class="pn">${esc(p.n)}</span>
+        <span class="pill ${p.st}">${STANCE[p.st]}</span>
+        <span class="pr">${esc(p.r)} · ${REL[p.rel]} · last contact ${esc(p.last)}</span>
+      </div>`).join("")}</div>`).join("")}</div>`;
+  return head + `<div class="mapbox"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${lines}${boxes}</svg></div>`
+    + detail + list;
+}
+
+function sigCard(s){
+  return `<div class="sig">
+    <span class="src ${s.k}">${s.k==="int"?"internal":"external"}</span>
+    <span class="sl">${s.so}${s.nw?`<span class="nw">new</span>`:""}</span>
+    <span class="meta"><span class="tagpill ${s.hot?"hot":s.warm?"warm":""}">${esc(s.type)}</span><br>${esc(s.d)}</span>
+    <span class="sm">${s.fact}${cite(s.src)}<span class="sysn">${esc(s.sys)}</span></span>
+  </div>`;
+}
+function signalsPane(a){
+  if(!a.signals) return belowNote(a,"Signals are collected but not researched. 12 raw signals on file.");
+  const types = ["All","Internal","External",...new Set(a.signals.map(s=>s.type))];
+  const show = a.signals.filter(s => sigFilter==="All"
+    || (sigFilter==="Internal" && s.k==="int") || (sigFilter==="External" && s.k==="ext") || s.type===sigFilter);
+  const nNew = a.signals.filter(s=>s.nw).length;
+  const grouped = sigFilter==="All" && a.siggroups;
+  const bar = `<div class="sigbar">${types.map(t=>`<button data-sig="${esc(t)}" aria-pressed="${sigFilter===t}">${esc(t)}</button>`).join("")}</div>`;
+  const head = `<div class="trigger" style="margin-bottom:14px"><h4>What the signals add up to</h4><p>${esc(a.trigger)}</p></div>
+    <div class="signew">${nNew} of ${a.signals.length} are new since your last brief. The rest you have already read.</div>`;
+  if(!grouped) return head + bar +
+    `<div class="card"><div class="body">${show.map(sigCard).join("")}</div></div>`;
+  return head + bar + a.siggroups.map(g=>{
+    const items = a.signals.filter(x=>x.g===g.k);
+    if(!items.length) return "";
+    const anyNew = items.some(x=>x.nw);
+    return `<div class="sgroup">
+      <div class="sgh"><h4>${esc(g.n)}<span class="ct">${items.length}</span>${anyNew?`<span class="nw">new</span>`:""}</h4>
+        <p>${esc(g.lede)}</p></div>
+      <div class="card"><div class="body">${items.map(sigCard).join("")}</div></div>
+    </div>`;
+  }).join("");
+}
+
+/* ---- History as a timeline. Dates on two sides with a sentiment is a shape,
+   and the shape carries what a list cannot: where the good years were, where the
+   damage clusters, and for a cold account, that one lane is simply empty. ---- */
+const MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function whenOf(d){
+  const t = String(d).trim();
+  if(/^today$/i.test(t)) return {a:2026.93};
+  let m = t.match(/^(\d{4})\s*[\u2013-]\s*(\d{4})$/);
+  if(m) return {a:+m[1]+0.3, b:+m[2]+0.5};
+  m = t.match(/^FY(\d{2})$/i);
+  if(m) return {a:2000 + +m[1] - 0.1};
+  m = t.match(/^(\d{1,2})\s+(\w{3})\w*\s+(\d{4})$/);
+  if(m) return {a:+m[3] + (MON[m[2].toLowerCase()] + (+m[1])/31)/12};
+  m = t.match(/^(\w{3})\w*\s+(\d{4})$/);
+  if(m && MON[m[1].toLowerCase()]!==undefined) return {a:+m[2] + (MON[m[1].toLowerCase()]+0.5)/12};
+  m = t.match(/(\d{4})/);
+  return {a: m ? +m[1]+0.5 : 2026.5};
+}
+const HCOL = {good:"var(--accent)", bad:"var(--bad)", now:"var(--accent)", "":"var(--ink-3)"};
+let selHist = null;
+
+function histViz(a){
+  const h = a.history;
+  const rows = [];
+  ["ours","theirs"].forEach(lane => (h[lane]||[]).forEach((e,i)=>{
+    const w = whenOf(e.d);
+    rows.push({lane, i, e, t:w.a, t2:w.b, key:lane+":"+i});
+  }));
+  if(!rows.length) return "";
+  /* Two scales, with a visible break. The last twelve months decide the meeting;
+     2019 to 2025 is context. A single linear axis buries eleven of nineteen events
+     in the right-hand tenth of the chart, which is the opposite of useful. */
+  const Y0 = 2019, BRK = 2026, Y1 = 2027, W = 1000, H = 230, AX = 112, L = 44, R = 964;
+  const SPAN = R - L, XB = L + SPAN*0.38;
+  const x = t => { const v = Math.max(Y0, Math.min(Y1, t));
+    return v <= BRK ? L + (v-Y0)/(BRK-Y0)*(XB-L) : XB + (v-BRK)/(Y1-BRK)*(R-XB); };
+  const place = lane => {
+    const ps = rows.filter(r=>r.lane===lane).sort((p,q)=>p.t-q.t);
+    let lastX = -99, lvl = 0;
+    ps.forEach(r=>{ const px = x(r.t); lvl = (px - lastX < 46) ? (lvl+1)%3 : 0; lastX = px; r.lvl = lvl; });
+  };
+  place("ours"); place("theirs");
+
+  const ticks = [];
+  for(let y=Y0; y<=BRK; y++) ticks.push(`<line x1="${x(y)}" y1="${AX-4}" x2="${x(y)}" y2="${AX+4}" stroke="var(--line-strong)" stroke-width="1"/>
+    <text x="${x(y)}" y="${AX+18}" text-anchor="middle" font-family="var(--body)" font-size="10" fill="var(--ink-3)">${y}</text>`);
+  [["Mar",2],["Jun",5],["Sep",8],["Dec",11]].forEach(([nm,mi])=>{
+    const t = BRK + (mi+0.5)/12;
+    ticks.push(`<line x1="${x(t)}" y1="${AX-4}" x2="${x(t)}" y2="${AX+4}" stroke="var(--line-strong)" stroke-width="1"/>
+      <text x="${x(t)}" y="${AX+18}" text-anchor="middle" font-family="var(--body)" font-size="10" fill="var(--ink-3)">${nm}</text>`);
+  });
+  ticks.push(`<line x1="${XB}" y1="18" x2="${XB}" y2="${H-26}" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="${XB-7}" y="${AX+33}" text-anchor="end" font-family="var(--body)" font-size="9.5"
+      fill="var(--ink-3)" letter-spacing="0.5">SEVEN YEARS</text>
+    <text x="${XB+7}" y="${AX+33}" font-family="var(--body)" font-size="9.5" font-weight="600"
+      fill="var(--accent)" letter-spacing="0.5">THIS YEAR, EXPANDED</text>`);
+
+  const mark = r => {
+    const up = r.lane==="ours", px = x(r.t);
+    const py = up ? AX - 22 - r.lvl*26 : AX + 44 + r.lvl*26;
+    const col = HCOL[r.e.c||""] , sel = selHist===r.key;
+    const span = r.t2 ? `<rect x="${px}" y="${py-3}" width="${x(r.t2)-px}" height="6" rx="3" fill="${col}" opacity=".3"/>` : "";
+    return `<g class="hm" data-hist="${r.key}" tabindex="0" role="button" aria-label="${esc(r.e.d)}, ${esc(r.e.h)}">
+      <line x1="${px}" y1="${AX}" x2="${px}" y2="${py}" stroke="${col}" stroke-width="${sel?2:1}" opacity="${sel?1:.45}"/>
+      ${span}
+      <circle cx="${px}" cy="${py}" r="${sel?7:5}" fill="${r.e.c==="now"?"var(--surface)":col}"
+        stroke="${col}" stroke-width="${r.e.c==="now"?3:(sel?2.5:0)}"/>
+      ${sel?`<circle cx="${px}" cy="${py}" r="11" fill="none" stroke="${col}" stroke-width="1" opacity=".5"/>`:""}
+    </g>`;
+  };
+
+  const sel = rows.find(r=>r.key===selHist) || rows.filter(r=>r.lane==="ours").pop() || rows[rows.length-1];
+  if(!selHist) selHist = sel.key;
+  const noOurs = !(h.ours && h.ours.length);
+
+  return `<div class="histviz">
+    <div class="hvhd"><span class="hl up">Your history with them${noOurs?` · <b>nothing here</b>`:""}</span>
+      <span class="hl dn">Their own history, without you</span></div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" role="img"
+      aria-label="Timeline of events between the two companies">
+      <line x1="${L}" y1="${AX}" x2="${R}" y2="${AX}" stroke="var(--line-strong)" stroke-width="1.5"/>
+      ${ticks.join("")}
+      ${noOurs?`<text x="${(L+XB)/2+60}" y="${AX-56}" text-anchor="middle" font-family="var(--body)" font-size="12.5"
+        fill="var(--ink-3)">Seven years of their life, and you are not in any of it.</text>`:""}
+      ${rows.map(mark).join("")}
+    </svg>
+    <div class="hvkey">
+      <span><i class="g"></i>Helped the deal</span>
+      <span><i class="b"></i>Hurt it</span>
+      <span><i class="n"></i>Neither, but it matters</span>
+      <span class="ax">The axis breaks at 2026: seven years on the left, the last twelve months on the right.</span>
+    </div>
+    <div class="hvsel ${sel.e.c||""}">
+      <span class="hd2">${esc(sel.e.d)} · ${sel.lane==="ours"?"between you":"their side"}</span>
+      <h4>${esc(sel.e.h)}</h4>
+      <p>${esc(sel.e.b)}${cite(sel.e.src)}</p>
+    </div>
+  </div>`;
+}
+
+function historyPane(a){
+  if(!a.history) return belowNote(a,"No relationship and no research yet. Two approaches, both unanswered.");
+  const h = a.history, hasOurs = h.ours && h.ours.length;
+  const tl = (evs, lane) => `<div class="tl">${evs.map((e,i)=>`<div class="evt ${e.c} ${selHist===lane+":"+i?"on":""}"
+      data-hist="${lane}:${i}" tabindex="0" role="button">
+      <div class="d">${esc(e.d)}</div><div class="h">${esc(e.h)}</div>
+      <div class="b">${esc(e.b)}${cite(e.src)}</div></div>`).join("")}</div>`;
+  const empty = `<div class="noneyet"><b>You have never done business with ${esc(a.name)}.</b>
+      So there is no shared history to show. What stands in for it: their own history below the line,
+      and the indirect links, which are the only warmth you actually have.</div>`;
+  const ind = (h.indirect && h.indirect.length) ? `<div class="indirect">
+      <h4>Indirect links · ${h.indirect.length}</h4><ul>${h.indirect.map(x=>`<li>${x}</li>`).join("")}</ul></div>` : "";
+  return `<div class="histtop">${h.stats.map(x=>`<div class="ht"><b class="num">${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join("")}</div>
+    ${histViz(a)}
+    ${hasOurs ? "" : empty}${ind}
+    <div class="lanes">
+      <div>
+        <div class="lanehd"><h4>Your history with them</h4><span>${hasOurs ? h.ours.length + " events since " + h.ours[0].d : "nothing yet"}</span></div>
+        <div class="card"><div class="body">${hasOurs ? tl(h.ours,"ours")
+          : `<div style="font-size:13px;color:var(--ink-3);padding:6px 2px">Nothing. Every judgement on this account rests on their side and on the indirect links above.</div>`}</div></div>
+      </div>
+      <div>
+        <div class="lanehd"><h4>Their own history</h4><span>profile, filings, people, incidents</span></div>
+        <div class="card"><div class="body">${tl(h.theirs,"theirs")}</div></div>
+      </div>
+    </div>`;
+}
+
+let extrasOn = {};
+function briefPane(a){
+  if(!a.brief) return belowNote(a,"No one-pager. Briefs are written only for accounts with a meeting booked.");
+  const b = a.brief, ex = b.extras || [];
+  const on = id => extrasOn[a.id+":"+id] === true;
+  return `<div class="brief">
+    <div class="bh"><div><h2>One-pager</h2><p>${esc(b.when)}</p></div>
+      <div class="rowbtns">
+        <button class="btn" id="copyBrief"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy</button>
+        <button class="btn pri"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Send to phone</button>
+      </div></div>
+    ${ex.length ? `<div class="tailor"><span class="lb">Add to this brief</span>
+      ${ex.map(x=>`<button data-ex="${x.id}" aria-pressed="${on(x.id)}">${on(x.id)?"✓ ":"+ "}${esc(x.n)}</button>`).join("")}</div>` : ""}
+    ${b.shape ? `<div class="shapenote"><b>Built as:</b> ${esc(b.shape)}. A renewal or a paper-process meeting assembles different sections.</div>` : ""}
+    <div class="bb">
+      <div class="sec"><h4>In the room</h4><p>${b.who}</p></div>
+      <div class="sec two"><div><h4>What they know</h4><p>${b.know}</p></div>
+        <div><h4>What you know that they do not</h4><p>${b.dont}${cite(b.dontSrc)}</p></div></div>
+      <div class="sec"><h4>Leverage</h4><p>${b.leverage}${cite(b.leverageSrc)}</p></div>
+      <div class="sec"><h4>Deal with this first</h4><p>${b.wound}${cite(b.woundSrc)}</p></div>
+      <div class="sec"><h4>Ask these</h4><ol>${b.qs.map(q=>typeof q==="string"
+        ? `<li>${q}</li>`
+        : `<li>${q.t}<span class="carrytag">${esc(q.from)}</span></li>`).join("")}</ol></div>
+      <div class="sec two"><div><h4>Focus the demo on</h4><p>${b.demo}</p></div>
+        <div><h4>Risks</h4><ul>${b.risks.map(r=>`<li>${r}</li>`).join("")}</ul></div></div>
+      ${ex.filter(x=>on(x.id)).map(x=>`<div class="sec"><h4>${esc(x.h)}</h4><p>${x.b}</p></div>`).join("")}
+    </div></div>`;
+}
+function belowNote(a,msg){
+  return `<div class="nobrief"><b>${esc(a.name)} is not worth this week</b>${esc(msg)}<br><br><span style="color:var(--ink-3)">${esc(a.why)}</span></div>`;
+}
+
+function renderPane(){
+  document.querySelectorAll("[data-pane]").forEach(x=>x.setAttribute("aria-selected", String(x.dataset.pane===pane)));
+  const el = document.getElementById("pane");
+  el.innerHTML = ({report:reportPane, map:mapPane, signals:signalsPane, history:historyPane, brief:briefPane})[pane](current);
+  el.scrollTop = 0;
+  const c = document.getElementById("copyBrief");
+  if(c) c.addEventListener("click", ()=>{
+    const b = current.brief, strip = s => String(s).replace(/<[^>]+>/g,"");
+    const onEx = (b.extras||[]).filter(x=>extrasOn[current.id+":"+x.id]);
+    const txt = [`One-pager — ${current.name}`, b.when, "", `IN THE ROOM\n${strip(b.who)}`,
+      `WHAT THEY KNOW\n${strip(b.know)}`, `WHAT YOU KNOW THAT THEY DO NOT\n${strip(b.dont)}`,
+      `LEVERAGE\n${strip(b.leverage)}`, `DEAL WITH THIS FIRST\n${strip(b.wound)}`,
+      `ASK THESE\n${b.qs.map((q,i)=>`${i+1}. ${strip(q)}`).join("\n")}`,
+      `DEMO\n${strip(b.demo)}`, `RISKS\n${b.risks.map(r=>"- "+strip(r)).join("\n")}`,
+      ...onEx.map(x=>`${x.h.toUpperCase()}\n${strip(x.b)}`)].join("\n\n");
+    navigator.clipboard.writeText(txt).then(()=>{ c.textContent="Copied"; setTimeout(renderPane,1400); })
+      .catch(()=>{ c.textContent="Press Ctrl+C"; });
+  });
+}
+
+document.getElementById("railList").addEventListener("click", e=>{
+  const b = e.target.closest(".acct"); if(!b) return;
+  current = ACCOUNTS.find(a=>a.id===b.dataset.id); selNode = null; sigFilter = "All";
+  renderRail(); renderHead(); renderPane();
+});
+document.querySelector(".tabs").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-pane]"); if(!b) return;
+  pane = b.dataset.pane;
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected", String(x===b)));
+  renderPane();
+});
+document.getElementById("pane").addEventListener("click", e=>{
+  if(e.target.closest("[data-src]")) return;
+  const n = e.target.closest("[data-node]");
+  if(n){ selNode = n.dataset.node; renderPane();
+    const d = document.querySelector(".detail"); if(d) d.scrollIntoView({block:"nearest"}); return; }
+  const g = e.target.closest("[data-sig]"); if(g){ sigFilter = g.dataset.sig; renderPane(); return; }
+  const x = e.target.closest("[data-ex]");
+  if(x){ const k = current.id+":"+x.dataset.ex; extrasOn[k] = !extrasOn[k]; renderPane(); }
+});
+document.getElementById("pane").addEventListener("keydown", e=>{
+  if(e.key!=="Enter" && e.key!==" ") return;
+  const n = e.target.closest("[data-node]");
+  if(n){ e.preventDefault(); selNode = n.dataset.node; renderPane(); return; }
+  const h = e.target.closest("[data-hist]");
+  if(h){ e.preventDefault(); selHist = h.dataset.hist; renderPane(); }
+});
+
+/* ============================ JOURNEY 2 ============================ */
+/* Real speech: false starts, pauses, tangents, things said out of order.
+   kind: fact (used), fix (a correction, which overrides the fact before it),
+   filler (ignored), tangent (recognised and set aside). */
+const SEGMENTS = [
+  {k:"filler", t:"Okay so. Um. "},
+  {k:"fact", t:"That went better than I expected. "},
+  {k:"filler", t:"Let me think. "},
+  {k:"fact", t:"Deshpande was fine, non-committal as usual, "},
+  {k:"tangent", t:"he's always like that, honestly I think he's just bored, "},
+  {k:"fact", t:"but Shetty is with us. He said straight out the Chakan line has to be running by mid February or they lose the Tata programme. "},
+  {k:"filler", t:"Sorry, one second. "},
+  {k:"tangent", t:"Traffic on the expressway is going to be awful, I should have left at eleven. "},
+  {k:"filler", t:"Anyway. Where was I. "},
+  {k:"fact", t:"Menon brought up the October drums again, obviously. I told him the credit note is approved and he didn't look convinced. "},
+  {k:"tangent", t:"I keep saying we should have called him in October, nobody listens. "},
+  {k:"fact", t:"There was a woman from finance I hadn't met. Kavita. Kavita something. Controller side I think. She asked about per-unit price twice, "},
+  {k:"fix", t:"no, three times actually, "},
+  {k:"fact", t:"and every time Deshpande looked at her before answering. "},
+  {k:"fact", t:"Oh, and this is the important bit, Deshpande said the spec sign-off goes through Dr. Iyer in quality and that takes about six weeks. "},
+  {k:"filler", t:"Um, what else. "},
+  {k:"fact", t:"They want a revised proposal before the nineteenth. "},
+  {k:"tangent", t:"The canteen coffee is still terrible. "},
+  {k:"fact", t:"That's it I think. Oh, Kulkarni barely said anything, which is unusual for him."}
+];
+const TRANSCRIPT = SEGMENTS.map(x=>x.t).join("");
+const DISTIL = [
+  {ok:1, t:"<b>Deadline named:</b> Chakan line running by mid-February, tied to the Tata programme"},
+  {ok:1, t:"<b>New person:</b> Kavita, Financial Controller, placed under the CFO"},
+  {ok:1, t:"<b>Signal:</b> Deshpande looked at Kavita before answering, so price is her remit"},
+  {ok:1, t:"<b>Confirmed:</b> spec sign-off via Dr. Iyer — your brief predicted this. The six weeks is the new part"},
+  {ok:1, t:"<b>Deadline:</b> revised proposal before the 19th"},
+  {ok:1, t:"<b>Stance:</b> Shetty confirmed as champion, Menon unconvinced on the credit note"},
+  {ok:1, t:"<b>Flag:</b> Kulkarni unusually quiet, worth watching"},
+  {ok:2, t:"<b>Correction heard:</b> three times, not twice. The later number wins, and the objection is logged as three"},
+  {ok:0, t:"Three tangents set aside: the expressway, October hindsight, the coffee"},
+  {ok:0, t:"Nine seconds of pauses and false starts removed"}
+];
+
+const QUESTIONS = [
+  {q:"Kavita asked about price three times. Her own position, or relaying the CFO?",
+   why:"Decides whether the counter goes to her or to Pillai.",
+   from:"Not in the recording", opts:["Relaying the CFO","Her own call","Couldn't tell"]},
+  {q:"Six weeks of sign-off puts the decision at 18 January. Does that hold?",
+   why:"Everything else schedules backwards from it.",
+   from:"Your brief asked this", opts:["It holds","Tighter","Unclear"]},
+  {q:"Menon, after you mentioned the credit note. Still blocking?",
+   why:"He has moved stance in two of three meetings.",
+   from:"Open since 2 Dec", opts:["Still blocking","Softening","Resolved"]}
+];
+
+/* One derivation. Every number on the next three screens comes from here, so the
+   screens cannot disagree with each other or with what she actually answered. */
+function derive(){
+  const [a1, a2, a3] = answers;
+  const free = i => answers[i] === "free";
+
+  const kav = free(0)
+    ? {chip:"+ Kavita Bhat · Controller · <b>in your own words</b>", stance:"noted",
+       route:"Her mandate is recorded from your answer, not inferred.", pts:1,
+       counter:"Counter routed per your note."}
+    : a1===0
+    ? {chip:"+ Kavita Bhat · Controller · <b>proxy for the CFO</b>", stance:"proxy",
+       route:"First route you have ever had to Nandini Pillai.", pts:2,
+       counter:"Counter goes to Pillai, through Kavita."}
+    : a1===1
+    ? {chip:"+ Kavita Bhat · Controller · <b>price remit of her own</b>", stance:"owner",
+       route:"Price is hers. The CFO is still unreachable.", pts:1,
+       counter:"Counter goes straight to Kavita."}
+    : {chip:"+ Kavita Bhat · Controller · <b>mandate unknown</b>", stance:"unknown",
+       route:"Added unmapped. Whose mandate she carries is a question for next time.", pts:0,
+       counter:"Counter held until you know whose mandate she carries."};
+
+  const clk = free(1) || a2===2
+    ? {holds:false, date:"28 Feb", days:0, note:"Date not confirmed, so nothing moved.",
+       pts:0, label:"Close date unchanged · the January date is contested",
+       binds:1, model:false}
+    : a2===0
+    ? {holds:true, date:"31 Jan", days:28, note:"Sign-off 18 Jan, six weeks from today.",
+       pts:1, label:"Close date pulled forward 28 days", binds:2, model:true}
+    : {holds:true, date:"24 Jan", days:35, note:"Tighter than six weeks. Proposal moves to 15 Dec.",
+       pts:2, label:"Close date pulled forward 35 days", binds:2, model:true};
+
+  const men = free(2)
+    ? {chip:"Menon → noted in your words", cls:"upd", pts:1, lever:true,
+       urgent:true, line:"Menon's stance recorded as you described it."}
+    : a3===0
+    ? {chip:"Menon → still blocking", cls:"warn", pts:0, lever:true,
+       urgent:true, line:"Menon is still blocking. The credit note is the whole of it."}
+    : a3===1
+    ? {chip:"Menon → softening", cls:"upd", pts:1, lever:true,
+       urgent:true, line:"Menon is softening. Close the credit note and he moves."}
+    : {chip:"Menon → resolved", cls:"ok", pts:3, lever:false,
+       urgent:false, line:"Menon is satisfied. Service history stops costing you points."};
+
+  const prop = (!free(1) && a2===1) ? "15 Dec" : "17 Dec";
+  const fit = 86 + kav.pts + clk.pts + men.pts;
+  const changes = [
+    {id:"people", icon:"users", t:"Decision map", s:"1 added, 3 updated, 1 flagged stale",
+     viz:`<div class="mini">
+        <span class="mc add">${kav.chip}</span>
+        <span class="mc upd">Shetty → Champion</span>
+        <span class="mc upd">Iyer → Gatekeeper, critical path</span>
+        <span class="mc ${men.cls}">${men.chip}</span>
+        <span class="mc warn"><s>Imran Sheikh</s> unverified</span>
+        <span class="mc note">${kav.route}</span></div>`},
+    {id:"clock", icon:"clock", t:"Deal clock", s:clk.label,
+     viz: clk.holds
+      ? `<div class="datebar"><span class="ln"></span>
+          <span class="pt new" style="left:${clk.days===35?34:40}%"></span><span class="pt old" style="left:74%"></span>
+          <span class="lb new" style="left:${clk.days===35?34:40}%">${clk.date}</span><span class="lb old" style="left:74%">28 Feb</span>
+          <span class="lb" style="left:9%;color:var(--ink-3)">Sign-off ${clk.days===35?"11 Jan":"18 Jan"}</span></div>`
+      : `<div class="mini"><span class="mc warn">Close date stays <b>28 Feb</b></span>
+          <span class="mc note">${esc(clk.note)} Confirm it with Deshpande and the date moves on its own.</span></div>`},
+    {id:"score", icon:"gauge", t:"Client–service match", s:`86 → ${fit}`,
+     viz:`<div class="barpair">
+        <div class="bp"><span>Before</span><i><b style="width:86%"></b></i><span class="num">86</span></div>
+        <div class="bp after"><span>After</span><i><b style="width:${fit}%"></b></i><span class="num">${fit}</span></div>
+        <div>${kav.pts?`Committee access +${kav.pts}. `:""}${clk.pts?`Qualification window +${clk.pts}. `:""}${men.pts?`Service history +${men.pts}.`:"Service history is still 6 of 13 until the credit note is closed."}</div></div>`},
+    {id:"obj", icon:"shield", t:"Objection logged", s:"Per-unit price, raised three times, with its counter",
+     viz:`<div class="mini"><span class="mc warn">Unit price · raised 3× · you corrected this mid-sentence</span>
+        <span class="mc upd">Counter: cost of consumption, 11% above median</span>
+        <span class="mc note">${esc(kav.counter)}</span></div>`},
+    {id:"const", icon:"flag", t:"New constraint and deadline",
+     s:`${clk.holds?`Sign-off by ${clk.days===35?"11 Jan":"18 Jan"} · `:""}proposal by 19 Dec`,
+     viz:`<div class="mini">${clk.holds?`<span class="mc add">Qualification window · owner Dr. Iyer</span>`:`<span class="mc warn">Qualification window · <b>date to confirm</b></span>`}
+        <span class="mc add">Revised proposal · 19 Dec, drafted for ${prop}</span></div>`},
+    {id:"model", icon:"brain", t:"What this changes for your other accounts",
+     s: clk.model ? "Three accounts reordered tonight" : "Nothing — an unconfirmed date is not evidence",
+     viz: clk.model
+      ? `<div class="mini">
+          <span class="mc note">Today was the eighth auto-components deal where sign-off timing decided the date. The model now weighs it 14 instead of 12, and takes those 2 points off committee access.</span>
+          <span class="mc upd">Navrang Castings 52 → 58 · has a qualification window you had not noticed</span>
+          <span class="mc warn">Hollowbrook Metals 24 → 19 · scored on access you will not get</span>
+          <span class="mc add">Tomorrow's list reorders overnight. Navrang comes above the line.</span></div>`
+      : `<div class="mini"><span class="mc note">Your other accounts are unaffected. The model only learns from dates you confirmed — ask Deshpande and it learns next time.</span></div>`}
+  ];
+  const on = attOn(), off = FILES.filter(f=>!attach[f.k]);
+  const att = {
+    people: attach.card ? 5 : 4,
+    line: off.length === 0
+      ? "Two of these came out of the photo and the card, not out of anything you said."
+      : `${off.length===1?"One file is":off.length+" files are"} set aside, so ${off.map(f=>f.drop.replace(/\.$/,"")).join(", and ")}.`,
+    off
+  };
+  return {kav, clk, men, fit, prop, changes, binds:clk.binds, att};
+}
+
+
+const ICONS = {
+  users:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-2-5.2M18 20a5.5 5.5 0 0 0-2-4"/></svg>',
+  clock:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3 2"/></svg>',
+  gauge:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 13 4-3.5"/></svg>',
+  shield:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3.5 19 6v6c0 4-3 7-7 8.5C8 19 5 16 5 12V6Z"/></svg>',
+  flag:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 21V4h12l-2.5 4L18 12H6"/></svg>',
+  brain:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5a3 3 0 0 0-6 .5A3 3 0 0 0 5 11a3 3 0 0 0 2 5 3 3 0 0 0 5 1.5V5Z"/><path d="M12 5a3 3 0 0 1 6 .5A3 3 0 0 1 19 11a3 3 0 0 1-2 5 3 3 0 0 1-5 1.5"/></svg>',
+  clip:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8.5 10 16.5a3.5 3.5 0 0 1-5-5l8-8a2.5 2.5 0 0 1 3.5 3.5l-8 8"/></svg>',
+  img:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17 5-4.5 4 3.5 3-2.5 3 3"/></svg>',
+  doc:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9Z"/><path d="M13 3v6h6M9 14h6M9 17h4"/></svg>',
+  sheet:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></svg>',
+  mic:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>'
+};
+
+const STEPS = [
+  {n:"The nudge", b:"The calendar knows the meeting ended. One tap, and the recording is already transcribed."},
+  {n:"Ninety seconds, and what you carried out", b:"Out of order, with pauses and tangents. Seven facts kept, one self-correction caught, three tangents set aside. Plus three files, each read rather than filed."},
+  {n:"Three questions", b:"Only what the system cannot infer. One tap each, or say something it did not offer."},
+  {n:"What changes", b:"Six grouped changes, each a picture rather than a paragraph. Accept, edit or reject any of them."},
+  {n:"What happens next", b:"Who gets what, inside and outside. The two meetings she has to get, the tasks, and a row into her own spreadsheet."},
+  {n:"Done", b:"Eight minutes after walking out, with nothing typed."}
+];
+
+let step = 0, typed = 0, typingTimer = null;
+let answers = [null,null,null], freeOpen = [false,false,false], freeText = ["","",""];
+const verdicts = {}; ["people","clock","score","obj","const","model"].forEach(id=>verdicts[id]="ok");
+const recipients = {service:true, presales:false, deshpande:true, manager:false};
+const attach = {board:true, spec:true, card:true};
+const sends  = {minutes:true, iyerpack:false, tracker:true};
+
+/* what came out of the room with her, besides her voice */
+const FILES = [
+  {k:"board", ic:"img", n:"Photo · whiteboard, 11:48",
+   w:"Sets the volume and the start date in today's figures.",
+   read:"<b>Read from the photo</b><p>Handwriting: &ldquo;1,200 L/mo &middot; 18 drums &middot; 12 Feb start &middot; 2 shifts&rdquo;. Taken inside the Chakan plant, 11:48, twelve minutes before the meeting ended.</p><p>The 1,200 L figure you carried in this morning was an estimate from their 2024 filing. This confirms it in their own handwriting.</p>",
+   drop:"The volume stays an estimate from their 2024 filing."},
+  {k:"spec", ic:"doc", n:"Spec rev C · emailed 11:20 by Deshpande",
+   w:"Changes the technical-fit answer, and the proposal has to match rev C.",
+   read:"<b>Read from the PDF</b><p>Rev C supersedes rev A, dated 2 Nov. The viscosity band widened from 46&ndash;50 to 44&ndash;52 cSt, and a flash-point line was added.</p><p>Your Pune qualification was against rev A. It still passes rev C, but the proposal has to cite rev C or procurement will bounce it.</p>",
+   drop:"The proposal will cite rev A, which procurement will bounce."},
+  {k:"card", ic:"img", n:"Photo · Kavita Bhat's card",
+   w:"Adds her to the map with the title she actually holds.",
+   read:"<b>Read from the card</b><p>Kavita Bhat, Deputy Manager &mdash; Costing, Meridian Auto Forgings, Chakan. Mobile and desk extension captured.</p><p>Costing reports to Finance, not to Procurement. That is why she was asking about price and Deshpande was not answering.</p>",
+   drop:"She goes in the map as &ldquo;unknown, finance side&rdquo;."}
+];
+function attOn(){ return FILES.filter(f=>attach[f.k]); }
+const slots = {iyer:false, pillai:false};
+
+function renderSteps(){
+  document.getElementById("stepList").innerHTML = STEPS.map((s,i)=>`
+    <div class="st ${i===step?"on":i<step?"past":""}">
+      <span class="i">${i<step?"✓":i+1}</span><span class="sn">${esc(s.n)}</span><span class="sb">${esc(s.b)}</span></div>`).join("");
+}
+const phoneHead = `<div class="phead"><span class="av">MA</span><div><b>Meridian Auto Forgings</b><span>Meeting ended 12:00 · 4 minutes ago</span></div></div>`;
+
+function renderPhone(){
+  const body = document.getElementById("pbody"), foot = document.getElementById("pfoot");
+  if(step===0){
+    body.innerHTML = `${phoneHead}
+      <div class="nudge"><h3>How did Meridian go?</h3>
+        <p>Ninety seconds now instead of twenty minutes tonight.</p>
+        <div class="acts">
+          <button class="go" data-go="talk">${ICONS.mic}Talk to me</button>
+          <button data-go="later">Later, remind me at 18:00</button>
+        </div></div>
+      <div class="recnote">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top:2px;color:var(--accent)"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>
+        <div><b>Recording attached · 58 min</b>Consent given by Deshpande at 11:02 and logged. Names, dates and figures are already pulled out. Your ninety seconds are for what the recording cannot hear: your read of the room.</div>
+      </div>
+      <div class="recnote">
+        <span style="margin-top:2px;color:var(--ink-3)">${ICONS.clip}</span>
+        <div><b>Three files are already waiting</b>A photo you took at 11:48, the spec Deshpande emailed at 11:20, and a card you photographed. You will see what each one says before any of it counts.</div>
+      </div>
+      <div style="font-size:12px;color:var(--ink-3);padding:0 4px">Four of ten stakeholders were in that room. Anything you say attaches to the right people.</div>`;
+    foot.innerHTML = "";
+  }
+  if(step===1){
+    body.innerHTML = `${phoneHead}
+      <div class="mic">
+        <button class="micbtn ${typingTimer?"live":""}" id="micBtn" aria-label="Tap to talk">${ICONS.mic}</button>
+        <div class="wave" id="wave">${Array.from({length:21},()=>'<i style="height:'+(5+Math.random()*20)+'px"></i>').join("")}</div>
+        <div style="font-size:12px;color:var(--ink-2)">${typingTimer?"Listening…":typed>=TRANSCRIPT.length?"Captured · 94 seconds":typed?"Paused, tap to carry on":"Tap and talk, as if to a colleague"}</div>
+      </div>
+      <div class="tscript">${segHTML(typed)}<span class="cur"></span></div>
+      ${typed >= TRANSCRIPT.length ? `<div class="distil">
+        <h4>What I took from that</h4>
+        <p>Ninety-four seconds, out of order, with three tangents. Seven facts out.</p>
+        <div class="dl">${DISTIL.map(d=>`<div class="dr ${d.ok?(d.ok===2?"fixed":""):"skip"}"><i>${d.ok?(d.ok===2?"↺":"✓"):"–"}</i><span>${d.t}</span></div>`).join("")}</div>
+      </div>
+      <div class="ns"><h4>And three things that came out of the room with you</h4>
+        <p>Off your camera roll and out of your inbox. Each one is read, not filed.</p>
+        ${FILES.map(f=>`<div class="slot ${attach[f.k]?"":"off"}">
+          <span class="th">${ICONS[f.ic]}</span>
+          <span class="sn">${esc(f.n)}</span>
+          <button data-att="${f.k}" aria-pressed="${attach[f.k]}">${attach[f.k]?"Using":"Set aside"}</button>
+          <span class="sw">${attach[f.k]?f.w:"Set aside. "+f.drop}
+            <button class="draftbtn" data-draft="f-${f.k}">${openDraft==="f-"+f.k?"Hide what I read":"See what I read"}</button></span>
+          ${openDraft==="f-"+f.k?`<div class="draft">${f.read}<p class="dnote">Kept against this meeting and this account. If you set it aside, what it produced goes too.</p></div>`:""}
+        </div>`).join("")}
+        <button class="draftbtn" data-addfile="1" style="margin-top:9px;display:flex;gap:6px;align-items:flex-start;text-align:left">${ICONS.clip} Attach something else &mdash; a quote, a drawing, a photo of your own notes</button>
+        <p style="margin:8px 0 0;font-size:11px;color:var(--ink-3)">Nothing here is stored as a loose attachment. A file is kept only for the facts it produced, and every one of those facts points back to it.</p>
+      </div>` : `<div class="recnote"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top:2px;color:var(--ink-3)"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5Z"/></svg>
+        <div><b>Say it however it comes out</b>Out of order, with pauses and tangents, is fine. Highlighted as it goes is what I am keeping.</div></div>`}`;
+    foot.innerHTML = `<div class="row"><button data-act="back">Back</button>
+      <button class="pri" data-act="next" ${typed<TRANSCRIPT.length?"disabled":""}>Done talking</button></div>`;
+    if(!typingTimer && typed===0) startTyping();
+  }
+  if(step===2){
+    const done = answers.every((a,i)=> a!==null && (a!=="free" || freeText[i].trim()));
+    const left = answers.filter((a,i)=> !(a!==null && (a!=="free" || freeText[i].trim()))).length;
+    body.innerHTML = `${phoneHead}
+      <div style="font-size:13px;color:var(--ink-2);padding:0 2px">I have the rest. Three things neither the recording nor I can work out — two of them your brief this morning already wanted.</div>
+      ${QUESTIONS.map((q,i)=>`<div class="qcard">
+        <div class="qq">${esc(q.q)}</div>
+        <div class="why"><span class="qfrom">${esc(q.from)}</span>${esc(q.why)}</div>
+        <div class="opts">${q.opts.map((o,j)=>`<button data-q="${i}" data-o="${j}" aria-pressed="${answers[i]===j}">${esc(o)}</button>`).join("")}
+          <button class="other" data-q="${i}" data-o="free" aria-pressed="${answers[i]==="free"}">Something else…</button></div>
+        ${freeOpen[i] ? `<div class="free">
+            <textarea data-ft="${i}" placeholder="Say it in your own words, or hold the mic to dictate.">${esc(freeText[i])}</textarea>
+            <div class="fr">${ICONS.mic}<span>Hold to dictate</span><button data-save="${i}">Save</button></div></div>` : ""}
+        ${answers[i]==="free" && freeText[i] && !freeOpen[i] ? `<div class="ansd"><b>Your answer</b>${esc(freeText[i])}</div>` : ""}
+      </div>`).join("")}`;
+    foot.innerHTML = `<div class="row"><button data-act="back">Back</button>
+      <button class="pri" data-act="next" ${done?"":"disabled"}>${done?"See what changes":left+" to go"}</button></div>`;
+  }
+  if(step===3){
+    const D = derive(), CH = D.changes;
+    const kept = CH.filter(c=>verdicts[c.id]!=="no").length;
+    body.innerHTML = `${phoneHead}
+      <div class="impact">
+        <div class="imp"><b class="num">${D.att.people}</b><span>people added<br>or corrected</span></div>
+        <div class="imp"><b class="num">${D.binds}</b><span>date${D.binds===1?"":"s"} that<br>now bind${D.binds===1?"s":""}</span></div>
+        <div class="imp"><b class="num">0</b><span>fields<br>typed</span></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--ink-3);padding:0 2px 2px">All of this follows your three answers and the files you kept. Go back and change either and it changes with you.<br><span style="color:${D.att.off.length?"var(--warn)":"var(--ink-3)"}">${D.att.line}</span></div>
+      ${CH.map(c=>`<div class="chg ${verdicts[c.id]==="no"?"rejected":""}">
+        <div class="ch"><span class="ic">${ICONS[c.icon]}</span>
+          <span class="ct">${esc(c.t)}</span>
+          <span class="acts">
+            <button class="ok" data-v="ok" data-c="${c.id}" aria-pressed="${verdicts[c.id]==="ok"}" title="Accept" aria-label="Accept ${esc(c.t)}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4.5 4.5L19 7"/></svg></button>
+            <button class="ed" data-v="ed" data-c="${c.id}" aria-pressed="${verdicts[c.id]==="ed"}" title="Edit" aria-label="Edit ${esc(c.t)}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16Z"/></svg></button>
+            <button class="no" data-v="no" data-c="${c.id}" aria-pressed="${verdicts[c.id]==="no"}" title="Reject" aria-label="Reject ${esc(c.t)}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </span>
+          <span class="cs">${esc(c.s)}</span></div>
+        <div class="viz">${c.viz}</div>
+        ${verdicts[c.id]==="ed" ? `<div class="viz" style="padding-top:0"><div class="ansd" style="margin-top:0"><b>Editing</b>Tap any chip above to change it, or dictate a correction.</div></div>` : ""}
+      </div>`).join("")}`;
+    foot.innerHTML = `<div class="row"><button data-act="back">Back</button>
+        <button class="pri" data-act="next">Apply ${kept} of ${CH.length}</button></div>
+      <div class="row"><button class="ghost" data-act="defer">Defer to tonight</button>
+        <button class="ghost" data-act="next">Apply and flag to manager</button></div>`;
+  }
+  if(step===4){
+    const D = derive();
+    body.innerHTML = `${phoneHead}
+      <div class="ns"><h4>Where this goes</h4>
+        <p>Nothing has left your phone yet. Everything below is written and waiting on you.</p>
+
+        <div class="sublab">Inside Vantor &mdash; the summary</div>
+        <div class="recip">
+          <button data-r="service" aria-pressed="${recipients.service}">Service desk <span>${D.men.urgent?"close #40881 · urgent":"close #40881"}</span></button>
+          <button data-r="deshpande" aria-pressed="${recipients.deshpande}">Sanjay Deshpande <span>customer</span></button>
+          <button data-r="presales" aria-pressed="${recipients.presales}">Pre-sales <span>consumption model</span></button>
+          <button data-r="manager" aria-pressed="${recipients.manager}">Your manager <span>forecast moved</span></button>
+        </div>
+
+        <div class="sublab">Out to Meridian</div>
+        <div class="slot ${sends.minutes?"":"off"}"><span class="th">${ICONS.doc}</span>
+          <span class="sn">Minutes to Sanjay Deshpande</span>
+          <button data-send="minutes" aria-pressed="${sends.minutes}">${sends.minutes?"Sending":"Held"}</button>
+          <span class="sw">Six lines, in your voice, and it puts the February date in writing where he can see it.
+            <button class="draftbtn" data-draft="minutes">${openDraft==="minutes"?"Hide the draft":"Read it before it goes"}</button></span>
+          ${openDraft==="minutes"?`<div class="draft"><b>Email, drafted</b>
+            <p><b>Subject:</b> Chakan line &mdash; what we agreed today</p>
+            <p>&ldquo;Sanjay &mdash; thank you for the time and for the plant walk. Noting what I took away, so you can correct me if I have it wrong.</p>
+            <p>The line commissions in February and the consumable has to be qualified before it runs. You are working to spec rev C, so our revised proposal will cite rev C. ${D.clk.holds?`Dr. Iyer needs six weeks, which puts sign-off at ${D.clk.days===35?"11":"18"} January.`:"I still need the qualification window from Dr. Iyer to work back from February."} I will have the revised proposal with you by ${esc(D.prop)}.</p>
+            <p>Separately, I am chasing ticket #40881 today. It should not have stayed open this long and I will come back to you myself.&rdquo;</p>
+            <p class="dnote">Built from: ${attach.spec?"the rev C spec he emailed, ":""}what you captured, and the open ticket. It does not mention anything he did not say in the room.</p></div>`:""}</div>
+
+        <div class="slot ${sends.iyerpack?"":"off"}"><span class="th">${ICONS.doc}</span>
+          <span class="sn">Qualification pack to Dr. Iyer</span>
+          <button data-send="iyerpack" ${slots.iyer?"":"disabled"} aria-pressed="${sends.iyerpack}">${sends.iyerpack?"Sending Thu":"Send Thu"}</button>
+          <span class="sw">${slots.iyer?"Goes the morning Thursday is confirmed, not before. She has not met you and a cold attachment is a cold attachment.":"Nothing goes to her until a time is in the diary. Hold Thursday above and this unlocks."}</span></div>
+
+        <div class="slot locked"><span class="th">${ICONS.mic}</span>
+          <span class="sn">The 58-minute recording and its transcript</span>
+          <span class="sw">Stays inside Vantor. Deshpande consented to you recording, not to the file travelling. Nothing here will ever offer to send it out, and the summary you send is written, not extracted.</span></div>
+
+        <div class="sublab">Your own systems</div>
+        <div class="slot ${sends.tracker?"":"off"}"><span class="th">${ICONS.sheet}</span>
+          <span class="sn">Chakan volumes.xlsx &mdash; your tracker</span>
+          <button data-send="tracker" aria-pressed="${sends.tracker}">${sends.tracker?"Appending":"Skip"}</button>
+          <span class="sw">One row appended: date, line, ${attach.board?"1,200 L a month":"volume unconfirmed"}, price asked, stage. Nothing else is touched.
+            <button class="draftbtn" data-draft="tracker">${openDraft==="tracker"?"Hide the row":"See the row"}</button></span>
+          ${openDraft==="tracker"?`<div class="draft"><b>Row to append, sheet &ldquo;FY27 Pune&rdquo;</b>
+            <p><code>${esc(D.clk.holds?"07-12-2026":"07-12-2026")} | Meridian &mdash; Chakan | ${attach.board?"1,200":"est. 1,200"} L/mo | &#8377;3.4 Cr | Meeting | ${esc(D.clk.date)}</code></p>
+            <p>You asked for this once, in August, after you had kept the sheet by hand for three years. It has run on every Meridian meeting since and you have not opened Ontuit to do it.</p>
+            <p class="dnote">Your sheet is yours. This writes the five columns you named and never adds a column, reorders one, or reads the rest of the file.</p></div>`:""}</div>
+        </div>
+      <div class="ns"><h4>${D.kav.stance==="proxy"?"Two people to meet, and one route that just opened":"Two people you now have to meet"}</h4>
+        <p>Both are on the critical path and neither has met you.</p>
+        <div class="slot"><span class="av">LI</span><span class="sn">Dr. Latha Iyer</span>
+          <button data-slot="iyer" aria-pressed="${slots.iyer}">${slots.iyer?"Holding":"Thu 11:00"}</button>
+          <span class="sw">Signs the spec. ${D.clk.holds?`Six weeks from her desk is ${D.clk.days===35?"11":"18"} January, so this week matters.`:"Her six weeks is unconfirmed, so get the date from her directly."}
+            <button class="draftbtn" data-draft="iyer">${openDraft==="iyer"?"Hide the draft":"See the draft agenda"}</button></span>
+          ${openDraft==="iyer"?`<div class="draft"><b>30 minutes, drafted</b>
+            <ol><li>Her qualification protocol for a new consumable, and what it actually takes.</li>
+              <li>Whether a spec signed in January clears February, or whether that is already too late.</li>
+              <li>What failed on the last consumable she qualified, so you do not repeat it.</li></ol>
+            <p><b>Do not</b> bring price. She does not buy, she permits.</p>
+            <p class="dnote">Built from: her role in the map, the six-week constraint you captured, and the two auto-components deals where quality gated the date.</p></div>`:""}</div>
+        ${D.kav.stance==="proxy"
+          ? `<div class="slot"><span class="av">KB</span><span class="sn">Kavita Bhat</span>
+              <button data-slot="pillai" aria-pressed="${slots.pillai}">${slots.pillai?"Requested":"Ask intro"}</button>
+              <span class="sw">Carries the CFO's mandate, so she is your route to Pillai. Ask her, not Deshpande.
+                <button class="draftbtn" data-draft="kav">${openDraft==="kav"?"Hide the draft":"See the draft message"}</button></span>
+              ${openDraft==="kav"?`<div class="draft"><b>Message, drafted</b>
+                <p>&ldquo;Kavita — good to meet you today. You asked about per-unit price three times, which tells me the mandate is coming from above you. Rather than send another price, I would like twenty minutes to show you what your Chakan line actually consumes per forged tonne against forty comparable lines. If that is a conversation Ms. Pillai should be in, say so and I will build it for her.&rdquo;</p>
+                <p class="dnote">Built from: your answer that she relays the CFO, the three-times objection, and the consumption benchmark already in the brief.</p></div>`:""}</div>`
+          : `<div class="slot"><span class="av">NP</span><span class="sn">Nandini Pillai</span>
+              <button data-slot="pillai" aria-pressed="${slots.pillai}">${slots.pillai?"Requested":"Ask route"}</button>
+              <span class="sw">Signs the contract. ${D.kav.stance==="owner"?"Kavita owns price but not signature, so you still need a route.":"No route yet, so ask Deshpande first."}
+                <button class="draftbtn" data-draft="kav">${openDraft==="kav"?"Hide the draft":"See the draft ask"}</button></span>
+              ${openDraft==="kav"?`<div class="draft"><b>What to ask Deshpande, drafted</b>
+                <p>&ldquo;Sanjay — before I put a proposal together, who signs it and what do they need to see? I would rather build it for the person who approves it than send you something you have to translate.&rdquo;</p>
+                <p><b>Why this wording:</b> it asks for the approval path without asking him to hand over his CFO, which is the ask he has deflected twice.</p>
+                <p class="dnote">Built from: two unanswered attempts in your history, and his stance in the map.</p></div>`:""}</div>`}</div>
+      <div class="ns loopns"><h4>What your next Meridian brief will open with</h4>
+        <p>None of this gets typed again. It is the same loop you opened this morning.</p>
+        <div class="tasklist">
+          ${D.clk.holds
+            ? `<div class="task"><i>→</i><div>${D.clk.days===35?"11":"18"} January becomes the deadline the brief schedules backwards from<span>Replaces the February date you carried in today</span></div></div>`
+            : `<div class="task"><i>→</i><div>The brief opens with an unconfirmed date, flagged<span>&ldquo;Does 18 January hold?&rdquo; carries forward as question one</span></div></div>`}
+          <div class="task"><i>→</i><div>Kavita Bhat is in the room, ${D.kav.stance==="proxy"?"as your route to the CFO":D.kav.stance==="owner"?"owning the price decision":"with her mandate still unknown"}<span>${D.kav.stance==="unknown"?"Question one next time: whose mandate does she carry?":"The &ldquo;no route to the CFO&rdquo; line comes off the brief"+(D.kav.stance==="owner"?" only when Pillai is reachable":"")}</span></div></div>
+          <div class="task"><i>→</i><div>&ldquo;Who signs?&rdquo; drops off, asked twice and answered today<span>${D.men.lever?"The October complaint stays on the brief until it closes":"The October complaint comes off the brief"}</span></div></div>
+        </div></div>
+      <div class="ns"><h4>Three things to do</h4>
+        <div class="tasklist">
+          <div class="task"><i>✓</i><div>${D.men.lever?"Chase the credit note with service":"Confirm the credit note landed, then close #40881"}<span>Today · ${esc(D.men.line)}</span>
+            <button class="draftbtn" data-draft="cn">${openDraft==="cn"?"Hide the draft":"See the draft note"}</button>
+            ${openDraft==="cn"?`<div class="draft"><b>To the service desk, drafted</b>
+              <p>&ldquo;#40881 has been open since 14 October and the credit note was approved internally on the 29th but never communicated to Meridian. Their maintenance manager raised it again in today's meeting. Please issue it and copy me, and I will tell them myself.&rdquo;</p>
+              <p class="dnote">Built from: the ticket, its approval record, and what you just said about Menon.</p></div>`:""}</div></div>
+          <div class="task"><i>✓</i><div>Revised proposal, built on cost of consumption<span>${D.prop}, ${D.prop==="15 Dec"?"four days":"two days"} before they asked</span>
+            <button class="draftbtn" data-draft="prop">${openDraft==="prop"?"Hide the outline":"See the draft outline"}</button>
+            ${openDraft==="prop"?`<div class="draft"><b>Outline, drafted</b>
+              <ol><li>Their consumption per forged tonne against 40 comparable lines. Lead with this, not with the product.</li>
+                <li>Annualised cost at their current rate versus the median. The gap is the whole argument.</li>
+                <li>Qualification timeline to February, with the January spec date marked.</li>
+                <li>Price last, framed per forged tonne rather than per litre, because per litre is how you lost in August.</li></ol>
+              <p class="dnote">Built from: the consumption benchmark, the August loss, and the deadline you captured today.</p></div>`:""}</div></div>
+          <div class="task"><i>✓</i><div>${D.kav.stance==="proxy"?"Ask Kavita for an introduction to Pillai":D.kav.stance==="owner"?"Send the consumption counter to Kavita directly":D.kav.stance==="unknown"?"Find out whose mandate Kavita carries":"Follow up on Kavita, per your note"}<span>${D.clk.holds?"Tomorrow":"Tomorrow · and get the January date confirmed"}</span></div></div>
+        </div></div>`;
+    const nSend = Object.values(recipients).filter(Boolean).length + (sends.minutes?1:0) + (sends.iyerpack?1:0);
+    const nSched = (slots.iyer?1:0) + (slots.pillai?1:0);
+    foot.innerHTML = `<div class="row"><button data-act="back">Back</button>
+      <button class="pri" data-act="next">Send ${nSend}${nSched?`, schedule ${nSched}`:""}${sends.tracker?", +1 row":""}</button></div>`;
+  }
+  if(step===5){
+    captured = true;
+    body.innerHTML = `<div class="doneScreen">
+      <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4.5 4.5L19 7"/></svg></div>
+      <h3>Done. 12:08.</h3>
+      <p>The match moved 86 to ${derive().fit}, and Thursday's one-pager is already written against what you just said.</p>
+      <div class="kpis">
+        <div class="kpi"><b class="num">0</b><span>fields typed</span></div>
+        <div class="kpi"><b class="num">94s</b><span>spoken</span></div>
+        <div class="kpi"><b class="num">8min</b><span>door to done</span></div>
+      </div>
+      <p style="font-size:12px;color:var(--ink-3)">${Object.values(recipients).filter(Boolean).length + (sends.minutes?1:0) + (sends.iyerpack?1:0)} messages went out, ${sends.tracker?"your own tracker has one new row":"your tracker was left alone"}, and the recording stayed here. ${esc(derive().men.line)} ${derive().clk.holds?`The close date is ${derive().clk.date}.`:"The January date is still unconfirmed, so nothing moved."} A hold with Dr. Iyer is on Thursday.</p></div>`;
+    foot.innerHTML = `<div class="row"><button data-act="back">Back</button><button class="pri" data-act="seeacct">See the account now</button></div>
+      <div class="row"><button class="ghost" data-act="restart">Run it again with different answers</button></div>`;
+  }
+  renderSteps();
+}
+
+/* paint the transcript as it streams, marking what is being kept and what is noise */
+function segHTML(n){
+  let out = "", used = 0;
+  for(const seg of SEGMENTS){
+    if(used >= n) break;
+    const take = Math.min(seg.t.length, n - used);
+    out += `<span class="${seg.k}">${esc(seg.t.slice(0, take))}</span>`;
+    used += seg.t.length;
+  }
+  return out;
+}
+
+function startTyping(){
+  typingTimer = setInterval(()=>{
+    typed = Math.min(TRANSCRIPT.length, typed + 7);
+    const t = document.querySelector(".tscript");
+    if(t) t.innerHTML = segHTML(typed) + '<span class="cur"></span>';
+    const w = document.getElementById("wave");
+    if(w) [...w.children].forEach(b=>b.style.height = (5 + Math.random()*20) + "px");
+    if(typed >= TRANSCRIPT.length){ stopTyping(); renderPhone(); }
+  }, 14);
+}
+function stopTyping(){ clearInterval(typingTimer); typingTimer = null; }
+
+document.getElementById("pbody").addEventListener("click", e=>{
+  const go = e.target.closest("[data-go]");
+  if(go){ if(go.dataset.go==="talk"){ step=1; typed=0; renderPhone(); } return; }
+  if(e.target.closest("#micBtn")){
+    if(typingTimer){ stopTyping(); renderPhone(); } else if(typed < TRANSCRIPT.length){ startTyping(); renderPhone(); }
+    return;
+  }
+  const o = e.target.closest("[data-q]");
+  if(o){
+    const i = +o.dataset.q;
+    if(o.dataset.o === "free"){ answers[i] = "free"; freeOpen[i] = true; }
+    else { answers[i] = +o.dataset.o; freeOpen[i] = false; }
+    renderPhone(); return;
+  }
+  const sv = e.target.closest("[data-save]");
+  if(sv){
+    const i = +sv.dataset.save, ta = document.querySelector('[data-ft="'+i+'"]');
+    freeText[i] = ta ? ta.value : "";
+    if(freeText[i].trim()) freeOpen[i] = false;
+    renderPhone(); return;
+  }
+  const v = e.target.closest("[data-v]");
+  if(v){ verdicts[v.dataset.c] = verdicts[v.dataset.c] === v.dataset.v ? "ok" : v.dataset.v; renderPhone(); return; }
+  const r = e.target.closest("[data-r]");
+  if(r){ recipients[r.dataset.r] = !recipients[r.dataset.r]; renderPhone(); return; }
+  const df = e.target.closest("[data-draft]");
+  if(df){ openDraft = openDraft===df.dataset.draft ? null : df.dataset.draft; renderPhone(); return; }
+  const at = e.target.closest("[data-att]");
+  if(at){ attach[at.dataset.att] = !attach[at.dataset.att]; renderPhone(); return; }
+  const sd = e.target.closest("[data-send]");
+  if(sd){ sends[sd.dataset.send] = !sends[sd.dataset.send]; renderPhone(); return; }
+  if(e.target.closest("[data-addfile]")) return;   /* a file picker has nothing to demonstrate */
+  const s = e.target.closest("[data-slot]");
+  if(s){
+    slots[s.dataset.slot] = !slots[s.dataset.slot];
+    if(!slots.iyer) sends.iyerpack = false;        /* nothing goes to her without a time in the diary */
+    renderPhone();
+  }
+});
+document.getElementById("pbody").addEventListener("input", e=>{
+  const ta = e.target.closest("[data-ft]"); if(ta) freeText[+ta.dataset.ft] = ta.value;
+});
+document.getElementById("pfoot").addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  stopTyping();
+  if(b.dataset.act==="next") step = Math.min(5, step+1);
+  if(b.dataset.act==="back") step = Math.max(0, step-1);
+  if(b.dataset.act==="defer") step = 0;
+  if(b.dataset.act==="seeacct"){
+    current = ACCOUNTS.find(a=>a.id==="meridian"); pane = "report"; gateOpen = false;
+    renderRail(); renderHead(); renderPane();
+    show(document.getElementById("t-j1"));
+    location.hash = "before-the-meeting";
+    window.scrollTo(0,0);
+    return;
+  }
+  if(b.dataset.act==="restart"){
+    step=0; typed=0; answers=[null,null,null]; freeOpen=[false,false,false]; freeText=["","",""];
+    captured = false; applied = false; openDraft = null;
+    attach.board = attach.spec = attach.card = true;
+    sends.minutes = true; sends.iyerpack = false; sends.tracker = true;
+    slots.iyer = false; slots.pillai = false;
+    ["people","clock","score","obj","const","model"].forEach(id=>verdicts[id]="ok");
+  }
+  renderPhone();
+});
+
+/* ============================ nav ============================ */
+function show(b){
+  document.querySelectorAll(".journeys button").forEach(x=>x.setAttribute("aria-selected", String(x===b)));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on", v.id===b.getAttribute("aria-controls")));
+}
+document.querySelector(".journeys").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  show(b);
+  location.hash = b.getAttribute("aria-controls")==="j2" ? "after-the-meeting" : "before-the-meeting";
+});
+window.addEventListener("hashchange", ()=>{
+  show(document.getElementById(location.hash.replace("#","")==="after-the-meeting" ? "t-j2" : "t-j1"));
+});
+
+renderRail(); renderHead(); renderPane(); renderPhone();
+show(document.getElementById(location.hash.replace("#","")==="after-the-meeting" ? "t-j2" : "t-j1"));
+
+/* self-check */
+(function(){
+  ACCOUNTS.forEach(a=>{
+    const sum = a.factors.reduce((s,f)=>s+f.w,0);
+    if(sum !== 100) console.error("weights not 100 for "+a.id+": "+sum);
+    a.factors.forEach(f=>{ if(f.s > f.w) console.error("score above weight: "+a.id+" / "+f.n); });
+    if(a.nodes) a.edges.forEach(p=>{
+      if(!a.nodes.find(n=>n.id===p[0]) || !a.nodes.find(n=>n.id===p[1])) console.error("edge to missing node in "+a.id);
+    });
+  });
+})();
+</script>
+</body>
+</html>

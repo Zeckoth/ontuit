@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Ontuit Was Designed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a single scrolling case study, sticky diamond nav, dense evidence tables that scroll sideways on their own. */
+:root{
+  --bg:#f5f7f5; --surface:#ffffff; --surface-2:#eceff0; --surface-3:#e2e7e6;
+  --line:#d6dcda; --line-strong:#b9c2bf;
+  --ink:#141b19; --ink-2:#55635e; --ink-3:#7d8a85;
+  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d8ebe8;
+  --good:#2b7a35; --good-soft:#dcedd9;
+  --warn:#9a6208; --warn-soft:#f6e8cf;
+  --bad:#a4372a; --bad-soft:#f6ddd8;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --r:10px; --shadow:0 1px 2px rgba(20,27,25,.05),0 8px 24px rgba(20,27,25,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2623; --surface-3:#26302c;
+    --line:#2b3531; --line-strong:#3d4a45;
+    --ink:#e7eeea; --ink-2:#9baaa4; --ink-3:#7a8882;
+    --accent:#58c3b2; --accent-ink:#06211d; --accent-soft:#1b322e;
+    --good:#67c06c; --good-soft:#1c2e1e;
+    --warn:#dda44a; --warn-soft:#332714;
+    --bad:#e07a6d; --bad-soft:#36201d;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2623; --surface-3:#26302c;
+  --line:#2b3531; --line-strong:#3d4a45;
+  --ink:#e7eeea; --ink-2:#9baaa4; --ink-3:#7a8882;
+  --accent:#58c3b2; --accent-ink:#06211d; --accent-soft:#1b322e;
+  --good:#67c06c; --good-soft:#1c2e1e;
+  --warn:#dda44a; --warn-soft:#332714;
+  --bad:#e07a6d; --bad-soft:#36201d;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  -webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.015em}
+p{margin:0 0 14px}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.prose{max-width:66ch}
+.prose p,.prose li{font-size:15.5px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.navin{max-width:1120px;margin:0 auto;padding:11px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.navin b{font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:-.02em}
+.navlinks{display:flex;gap:3px;margin-left:auto;flex-wrap:wrap}
+.navlinks a{font-size:12.5px;font-weight:500;color:var(--ink-2);text-decoration:none;padding:5px 10px;border-radius:7px}
+.navlinks a:hover{background:var(--surface-2);color:var(--ink)}
+.navlinks a.cta{background:var(--accent);color:var(--accent-ink)}
+
+/* hero */
+header.hero{padding:56px 0 34px}
+.eyebrow{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.11em;color:var(--accent);margin-bottom:14px}
+header.hero h1{font-size:clamp(30px,5vw,46px);font-weight:700;line-height:1.06;max-width:22ch}
+header.hero .lede{font-size:17.5px;color:var(--ink-2);margin-top:18px;max-width:60ch}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+.fact b{display:block;font-family:var(--display);font-size:24px;font-weight:700}
+.fact span{font-size:12px;color:var(--ink-2)}
+
+/* diamond diagram */
+.diamond{margin:30px 0 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px;box-shadow:var(--shadow);overflow-x:auto}
+
+/* sections */
+section{padding:46px 0;border-top:1px solid var(--line)}
+.shead{display:flex;align-items:flex-start;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+.shead .mk{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.09em;
+  background:var(--accent);color:var(--accent-ink);padding:5px 10px;border-radius:6px;white-space:nowrap;margin-top:5px}
+.shead h2{font-size:28px;font-weight:700}
+.shead p{margin:6px 0 0;color:var(--ink-2);max-width:62ch;font-size:15px}
+h3.sub{font-size:18px;font-weight:600;margin:34px 0 12px}
+h4.sub{font-size:14px;font-weight:600;margin:24px 0 9px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card>h4{font-size:13px;font-weight:600;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card .in{padding:16px}
+.cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));align-items:start}
+.cols3{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:start}
+
+/* source table */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--ink-3);padding:9px 12px;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td b{font-weight:600}
+.scroller{overflow-x:auto;border-radius:var(--r)}
+.chip{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;
+  background:var(--surface-3);color:var(--ink-2);white-space:nowrap}
+.chip.p{background:var(--accent-soft);color:var(--accent)}
+.chip.s{background:var(--warn-soft);color:var(--warn)}
+
+/* quotes */
+.qts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+blockquote{margin:0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:0 var(--r) var(--r) 0;padding:15px 17px;font-size:14.5px;line-height:1.55}
+blockquote cite{display:block;margin-top:9px;font-style:normal;font-size:11.5px;color:var(--ink-3)}
+
+/* flow heat */
+.flow{display:grid;gap:7px;grid-template-columns:repeat(9,minmax(96px,1fr));min-width:900px}
+.fl{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:7px}
+.fl .fn{font-size:11.5px;font-weight:600;line-height:1.3;min-height:2.6em}
+.fl .heat{height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.fl .heat i{display:block;height:100%;background:var(--bad)}
+.fl .jud{height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin-top:-3px}
+.fl .jud i{display:block;height:100%;background:var(--ink-3)}
+.fl.picked .jud i{background:var(--accent)}
+.flowkey{display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0 0;font-size:12px;color:var(--ink-3)}
+.flowkey span{display:flex;align-items:center;gap:8px}
+.flowkey i{width:22px;height:5px;border-radius:999px;flex:0 0 auto}
+.flowkey i.h{background:var(--bad)} .flowkey i.j{background:var(--ink-3)}
+.fl .fm{font-size:10.5px;color:var(--ink-3);line-height:1.35}
+.fl.picked{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft)}
+.fl.picked .fn{color:var(--ink)}
+
+/* insights */
+.ins{display:grid;gap:14px}
+.i{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.i>*{grid-column:2}
+.i .n{font-family:var(--display);font-weight:700;font-size:13px;color:var(--accent);grid-column:1;grid-row:1/-1;
+  background:var(--accent-soft);width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
+.i h4{font-size:16.5px;font-weight:600}
+.i p{margin:2px 0 0;font-size:14.5px;color:var(--ink-2);max-width:66ch}
+.i .because{margin-top:9px;font-size:12.5px;color:var(--ink-3);padding-top:9px;border-top:1px dashed var(--line)}
+.i .because b{color:var(--ink-2);font-weight:600}
+
+.problem{background:var(--accent);color:var(--accent-ink);border-radius:var(--r);padding:26px 28px;box-shadow:var(--shadow)}
+.problem h3{font-size:12px;text-transform:uppercase;letter-spacing:.1em;opacity:.85;margin-bottom:12px}
+.problem p{font-size:19px;line-height:1.5;margin:0;max-width:56ch;font-family:var(--display);font-weight:500}
+.problem .hm{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.25);font-size:14px;opacity:.92;max-width:62ch}
+
+.princ{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.pr{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.pr b{display:block;font-family:var(--display);font-size:14.5px;font-weight:600;margin-bottom:4px}
+.pr span{font-size:12.5px;color:var(--ink-2)}
+
+/* ideation */
+/* review log: collapsed rows, pass chart, theme filter */
+.rvtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.rvchart{display:flex;gap:10px;align-items:flex-end;overflow-x:auto}
+.rvcol{display:grid;gap:4px;justify-items:center;min-width:54px}
+.rvcol .cells{display:grid;gap:3px;justify-items:center}
+.rvcol .cells b{width:34px;height:13px;border-radius:3px;display:block}
+.rvcol .vlab{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.rvcol .cn{font-family:var(--display);font-size:13px;font-weight:700}
+.rvkey{display:grid;gap:5px;align-content:start}
+.rvkey span{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.rvkey i{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+.th-shape{background:#0F766E}.th-scope{background:#C2410C}.th-trust{background:#1D4ED8}
+.th-copy{background:#A16207}.th-loop{background:#7E22CE}.th-safety{background:#BE123C}
+.rvbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.rvbar .lab{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.rvbar #rvchips{display:flex;gap:6px;flex-wrap:wrap}
+.rvbar button{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;
+  padding:5px 12px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:7px}
+.rvbar button i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.rvbar button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.rvbar .rvall{margin-left:auto}
+.ins.rv{gap:5px}
+.ins.rv .i{padding:0;gap:0;display:block;cursor:pointer}
+.ins.rv .i .rvh{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 14px;
+  align-items:center;padding:13px 18px}
+.ins.rv .i .n{grid-column:1;grid-row:auto;position:static;font-size:12.5px;min-width:22px}
+.ins.rv .i h4{grid-column:2;font-size:15px;line-height:1.35}
+.ins.rv .i .tag{grid-column:3;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.ins.rv .i .ver{grid-column:4;font-size:11px;color:var(--ink-3);font-family:var(--display);font-weight:600}
+.ins.rv .i .rvb{display:none;padding:0 18px 15px 54px}
+.ins.rv .i.open .rvb{display:block}
+.ins.rv .i.open{background:var(--surface-2)}
+.ins.rv .i .rvb p:first-child{margin-top:0}
+.ins.rv .i.hide{display:none}
+@media (max-width:760px){
+  .rvtop{grid-template-columns:1fr}
+  .ins.rv .i .rvh{grid-template-columns:auto minmax(0,1fr);row-gap:7px}
+  .ins.rv .i .tag,.ins.rv .i .ver{grid-column:2}
+  .ins.rv .i .rvb{padding-left:18px}
+}
+
+/* the hundred, as a matrix */
+.imxwrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.imx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;align-items:center}
+.imx .sl{font-size:11.5px;color:var(--ink-2);text-align:right;line-height:1.3}
+.imx .sl b{display:block;font-weight:600;color:var(--ink)}
+.imx .sl.pick b{color:var(--accent)}
+.imx .sq{display:flex;flex-wrap:wrap;gap:3px}
+.imx .sq b{width:15px;height:15px;border-radius:3px;display:block;cursor:pointer;border:1px solid transparent}
+.imx .sq b.kept{background:var(--accent)}
+.imx .sq b.parked{background:var(--surface-3);border-color:var(--line-strong)}
+.imx .sq b.killed{background:var(--bad-soft);border-color:var(--bad)}
+.imx .sq b.on{outline:2px solid var(--ink);outline-offset:2px}
+.imxcap{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:13.5px;
+  color:var(--ink-2);min-height:46px;line-height:1.5}
+.imxcap b{color:var(--ink);font-weight:600}
+.imxcap .no{color:var(--bad)}
+.imxkey{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.imxkey span{font-size:11.5px;color:var(--ink-3);display:flex;align-items:center;gap:7px}
+.imxkey i{width:12px;height:12px;border-radius:3px;flex:0 0 auto;border:1px solid transparent}
+.imxkey i.kept{background:var(--accent)}
+.imxkey i.parked{background:var(--surface-3);border-color:var(--line-strong)}
+.imxkey i.killed{background:var(--bad-soft);border-color:var(--bad)}
+@media (max-width:700px){.imx{grid-template-columns:1fr}.imx .sl{text-align:left}}
+/* raw pains, coloured by the insight they collapsed into */
+.painwrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.pains{display:flex;flex-wrap:wrap;gap:6px}
+.pn{font-size:12.5px;line-height:1.3;border:1px solid var(--line-strong);border-radius:999px;
+  padding:5px 12px 5px 9px;display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);color:var(--ink-2)}
+.pn.sec{border-style:dashed;background:transparent}
+.pn i,.painkey i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.k1 i{background:#C2410C}.k2 i{background:#1D4ED8}.k3 i{background:#0F766E}
+.k4 i{background:#7E22CE}.k5 i{background:#A16207}
+.painkey{display:flex;flex-wrap:wrap;gap:7px 20px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.painkey span{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:7px}
+.painkey b{font-family:var(--display);font-weight:700;color:var(--ink)}
+.painkey .srckey i{border-radius:3px;width:16px;height:10px;border:1px solid var(--line-strong);background:var(--surface-2)}
+.painkey .srckey i.das{border-style:dashed;background:transparent}
+
+/* the Pipedrive benchmark */
+.bench{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+.br{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 16px;
+  border-left:3px solid var(--line-strong)}
+.br.take{border-left-color:var(--accent)}
+.br.change{border-left-color:#A16207}
+.br.drop{border-left-color:var(--bad)}
+.br .bv{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.br.take .bv{color:var(--accent)}
+.br.change .bv{color:#A16207}
+.br.drop .bv{color:var(--bad)}
+.br h5{font-size:14.5px;font-weight:600;margin:3px 0 5px;line-height:1.3}
+.br p{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.benchnote{margin-top:12px;background:var(--surface-2);border-radius:12px;padding:14px 16px;
+  font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+.benchnote b{color:var(--ink)}
+@media (max-width:700px){.bench{grid-template-columns:1fr}}
+
+/* screenshots */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:22px}
+.shot,.ba figure{margin:0}
+.gal img,.ba img{width:100%;height:auto;display:block;border:1px solid var(--line-strong);border-radius:12px;
+  background:var(--surface)}
+.gal a,.ba a{display:block}
+.gal a:hover img,.ba a:hover img{border-color:var(--accent)}
+.gal figcaption,.ba figcaption{font-size:13px;line-height:1.5;color:var(--ink-2);margin-top:10px}
+.gal figcaption>b:first-child,.ba figcaption>b:first-child{display:block;font-size:15px;color:var(--ink);font-weight:600;margin-bottom:3px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:20px}
+@media (max-width:700px){.gal,.ba{grid-template-columns:1fr}}
+
+/* drawn diagrams */
+.diagram{margin:18px 0 24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px 20px;overflow-x:auto}
+.diagram svg{display:block;max-width:100%;height:auto;min-width:720px}
+.dgs{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:.1em;fill:var(--ink-3)}
+.dgt{font-family:var(--display);font-size:19px;font-weight:700;fill:var(--ink)}
+.dgb{font-size:13px;fill:var(--ink-2)}
+.dgl{font-size:12px;fill:var(--ink-3)}
+.dgla{font-size:13.5px;font-weight:600;fill:var(--accent)}
+.dgw{font-family:var(--display);font-size:19px;font-weight:700;fill:#fff}
+.dgws{font-size:13.5px;fill:#C9D6D1}
+.dgfo{font-family:var(--body);font-size:13px;line-height:1.4;color:var(--ink-2)}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:9px;stroke-linejoin:round}
+
+[hidden]{display:none!important}
+.listbtn{border:1px solid var(--line-strong);background:var(--surface);border-radius:9px;
+  padding:9px 16px;font-size:13px;font-weight:600;color:var(--ink)}
+
+.ibar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px}
+.ibar .lab{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.ibar button{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;
+  padding:5px 11px;font-size:12px;font-weight:500}
+.ibar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ibar .count{margin-left:auto;font-size:12px;color:var(--ink-2)}
+.ideas{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.idea{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 11px;background:var(--surface);
+  border:1px solid var(--line);border-radius:8px;padding:9px 11px;align-items:start}
+.idea .ix{font-family:var(--display);font-size:11px;font-weight:700;color:var(--ink-3);
+  font-variant-numeric:tabular-nums;min-width:22px;padding-top:1px}
+.idea .it{font-size:13px;line-height:1.45}
+.idea .is{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.is.kept{background:var(--good-soft);color:var(--good)}
+.is.parked{background:var(--surface-3);color:var(--ink-3)}
+.is.killed{background:var(--bad-soft);color:var(--bad)}
+.idea .ir{grid-column:2/-1;font-size:11.5px;color:var(--bad);margin-top:3px}
+.idea.killed .it{color:var(--ink-2)}
+.stagehead{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin:18px 0 2px}
+.stagehead h5{font-size:13px;font-weight:600;letter-spacing:0}
+.stagehead span{font-size:11.5px;color:var(--ink-3)}
+.stagehead i{flex:1;height:1px;background:var(--line);font-style:normal}
+
+/* clusters */
+.clusters{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.cl{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 17px}
+.cl.win{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.cl .cx{font-family:var(--display);font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:.08em}
+.cl h4{font-size:16px;font-weight:600;margin:5px 0 7px}
+.cl p{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+.cl .verdict{font-size:12px;font-weight:600;color:var(--accent)}
+.cl .verdict.no{color:var(--ink-3);font-weight:500}
+
+/* journey map */
+.jm{min-width:1000px;display:grid;gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden;
+  grid-template-columns:132px repeat(5,minmax(165px,1fr))}
+.jm>div{background:var(--surface);padding:11px 12px;font-size:12.5px;line-height:1.45}
+.jm .rh{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);background:var(--surface-2)}
+.jm .ph{font-family:var(--display);font-size:13px;font-weight:600;background:var(--surface-2)}
+.jm .ph span{display:block;font-family:var(--body);font-weight:400;font-size:11px;color:var(--ink-3);margin-top:2px}
+.jm .pain{color:var(--bad)}
+.jm .opp{color:var(--accent)}
+.jm .emo{padding:0}
+.mood{font-size:18px;line-height:1}
+.jwrap{margin-top:12px}
+.jtitle{display:flex;align-items:baseline;gap:10px;margin:26px 0 8px;flex-wrap:wrap}
+.jtitle h4{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.jtitle .tagx{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+.tagx.now{background:var(--bad-soft);color:var(--bad)}
+.tagx.next{background:var(--good-soft);color:var(--good)}
+
+/* blueprint */
+.bp{min-width:1080px;display:grid;gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden;
+  grid-template-columns:140px repeat(6,minmax(150px,1fr))}
+.bp>div{background:var(--surface);padding:10px 11px;font-size:12px;line-height:1.45}
+.bp .lane{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);
+  background:var(--surface-2);display:flex;align-items:center}
+.bp .th{font-family:var(--display);font-size:12.5px;font-weight:600;background:var(--surface-2)}
+.bp .th span{display:block;font-family:var(--body);font-weight:400;font-size:10.5px;color:var(--ink-3)}
+.bp .fail{background:var(--bad-soft);color:var(--bad);font-size:11.5px}
+.bp .ev{background:var(--accent-soft)}
+.bplegend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin:12px 0}
+.bplegend span{display:flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:3px;background:var(--surface-3)}
+
+/* deliver */
+.ship{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.honest{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.honest .hr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:11px 14px;border-top:1px solid var(--line);font-size:13px}
+.honest .hr:first-of-type{border-top:0}
+.honest .hr b{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;
+  border-radius:5px;height:fit-content;white-space:nowrap}
+.honest .hr b.real{background:var(--good-soft);color:var(--good)}
+.honest .hr b.seed{background:var(--warn-soft);color:var(--warn)}
+.honest .hr b.out{background:var(--surface-3);color:var(--ink-3)}
+.metrics{width:100%;border-collapse:collapse;font-size:13.5px}
+.metrics th,.metrics td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+.metrics th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:600}
+footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13px}
+.bigbtn{display:inline-flex;align-items:center;gap:9px;background:var(--accent);color:var(--accent-ink);
+  text-decoration:none;font-weight:600;font-size:15px;padding:13px 20px;border-radius:10px}
+@media (max-width:620px){
+  header.hero{padding:34px 0 24px}
+  section{padding:34px 0}
+  .shead h2{font-size:23px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="navin">
+    <b>Ontuit · design process</b>
+    <div class="navlinks">
+      <a href="#discover">1 Discover</a>
+      <a href="#define">2 Define</a>
+      <a href="#develop">3 Develop</a>
+      <a href="#deliver">4 Deliver</a>
+      <a class="cta" href="https://claude.ai/artifact/BbnHF5jNmhcGQ9h2sk7HsT">Open the prototype</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">TenE8 task · 24 hours · double diamond</div>
+    <h1>An AI CRM for the two moments either side of a meeting</h1>
+    <p class="lede">The brief asked for the challenges B2B salespeople face with their CRM, and an AI-powered experience that solves them across at least two workflows. This page is the trail: what was read, what was heard, the hundred ideas that came out of it, the ones that were killed, why the two chosen workflows sit where they do in the sales process, and the twenty-six things seven rounds of review changed.</p>
+    <p style="font-size:13.5px;color:var(--ink-3);max-width:60ch;margin-top:10px">The product is called <b style="color:var(--ink-2)">Ontuit</b>. Onto it, intuit, ontology.</p>
+    <div class="facts">
+      <div class="fact"><b class="num">13</b><span>pages of interview notes</span></div>
+      <div class="fact"><b class="num">9</b><span>sources read</span></div>
+      <div class="fact"><b class="num">100</b><span>ideas generated</span></div>
+      <div class="fact"><b class="num">9</b><span>stages of the sales flow mapped</span></div>
+      <div class="fact"><b class="num">2</b><span>workflows built</span></div>
+    </div>
+  </header>
+
+  <div class="diamond">
+    <svg viewBox="0 0 980 240" width="980" height="240" role="img" aria-label="Double diamond: discover and define, then develop and deliver">
+      <defs>
+        <style>
+          .dl{fill:none;stroke:var(--line-strong);stroke-width:1.5}
+          .dfill{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+          .dt{font-family:var(--display);font-size:13px;font-weight:600;fill:var(--ink)}
+          .ds{font-family:var(--body);font-size:11px;fill:var(--ink-2)}
+          .dn{font-family:var(--body);font-size:10.5px;fill:var(--ink-3)}
+          .dt,.ds,.dn{text-anchor:middle}
+        </style>
+      </defs>
+      <!-- diamond 1 -->
+      <path class="dfill" d="M20 95 L250 20 L480 95 L250 170 Z" opacity="0.5"/>
+      <!-- diamond 2 -->
+      <path class="dfill" d="M500 95 L730 20 L960 95 L730 170 Z" opacity="0.5"/>
+      <text class="dt" x="135" y="198">Discover</text>
+      <text class="ds" x="135" y="214">interview, sources, flow map</text>
+      <text class="dn" x="135" y="229">13 pages, 9 sources, 33 raw pains</text>
+      <text class="dt" x="365" y="198">Define</text>
+      <text class="ds" x="365" y="214">5 insights, one problem</text>
+      <text class="dn" x="365" y="229">pick the moment in the flow</text>
+      <text class="dt" x="615" y="198">Develop</text>
+      <text class="ds" x="615" y="214">100 ideas, 6 directions</text>
+      <text class="dn" x="615" y="229">43 built, 48 parked, 9 killed</text>
+      <text class="dt" x="845" y="198">Deliver</text>
+      <text class="ds" x="845" y="214">2 journeys, 1 prototype</text>
+      <text class="dn" x="845" y="229">blueprint, metrics, next tests</text>
+      <circle cx="250" cy="95" r="4" fill="var(--accent)"/>
+      <circle cx="730" cy="95" r="4" fill="var(--accent)"/>
+      <circle cx="480" cy="95" r="4" fill="var(--accent)"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ============================== DISCOVER ============================== -->
+<section id="discover">
+<div class="wrap">
+  <div class="shead">
+    <span class="mk">1 · DISCOVER</span>
+    <div>
+      <h2>Go wide before deciding anything</h2>
+      <p>One primary interview with a VP of Sales, thirteen pages of notes from it, a teardown of an existing CRM, and secondary reading. The aim at this stage was volume of observation, not a point of view.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">Sources</h3>
+  <div class="card scroller">
+    <table class="tbl">
+      <thead><tr><th>Source</th><th>Type</th><th>What it gave</th></tr></thead>
+      <tbody>
+        <tr><td><b>VP of Sales interview</b><br><span class="chip p">primary</span></td><td>Interview, 13 pages of notes</td><td>The nine-step sales process as actually run, the ~60-lead prioritisation problem, the ten-person approval reality, the meeting one-pager idea, "no one likes to write notes", mobile and voice, the ontology framing</td></tr>
+        <tr><td><b>Pipedrive product teardown</b><br><span class="chip s">secondary</span></td><td>Product demo walkthrough</td><td>The benchmark, named by the VP. What a good CRM already does well &mdash; clean dashboards, easy logging, an obvious pipeline &mdash; and the model underneath it that this design argues with. Nine of its decisions are examined one by one in Develop</td></tr>
+        <tr><td><b>Connor Murray, B2B sales process</b><br><span class="chip s">secondary</span></td><td>Practitioner video</td><td>The seven-stage enterprise flow: territory and ICP, prospecting, discovery, demonstrating value, proving value, negotiation, paper process</td></tr>
+        <tr><td><b>Gartner sales survey, May 2025</b><br><span class="chip s">secondary</span></td><td>Research press release</td><td>74% of B2B buying teams show unhealthy conflict during the decision process. Sellers have to create agreement inside the committee, not just sell to it</td></tr>
+        <tr><td><b>Vende Digital, CRM challenges for B2B</b><br><span class="chip s">secondary</span></td><td>Practitioner guide</td><td>The recurring four: poor data quality, low user adoption, complex workflows, lack of integration</td></tr>
+        <tr><td><b>Aggregated CRM-challenge research</b><br><span class="chip s">secondary</span></td><td>Desk research</td><td>Up to 60% of rep time goes to non-selling tasks; reps treat CRM as a reporting tool and keep shadow spreadsheets; standard CRMs struggle to model buying committees</td></tr>
+        <tr><td><b>B2B sales tool stack scan</b><br><span class="chip s">secondary</span></td><td>Market scan</td><td>What already exists and where: ZoomInfo and Apollo for data, Gong and Clari for call and revenue intelligence, Highspot for enablement. The gap is not more tools, it is a system of record that uses them</td></tr>
+        <tr><td><b>TenE8 positioning</b><br><span class="chip s">secondary</span></td><td>Company material</td><td>"Ontology-native front office". Relationships, meanings, contexts, perspective</td></tr>
+        <tr><td><b>Own analysis</b><br><span class="chip p">primary</span></td><td>Flow mapping and synthesis</td><td>The nine-stage flow heat map and the choice of where to intervene</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="sub">What the interview actually said</h3>
+  <div class="qts">
+    <blockquote>Ontology is relationships, meanings, contexts, perspective. Each person means something different for their data based on who's asking.<cite>VP of Sales · notes p.1</cite></blockquote>
+    <blockquote>There's like ten people who need approvals. Target teams, not individuals: procurement, management, finance.<cite>VP of Sales · notes p.1, p.3</cite></blockquote>
+    <blockquote>60 leads, cold call, enquiring. Prioritise where and when to use money and resources. Limited time and budget to close a deal.<cite>VP of Sales · notes p.1–2</cite></blockquote>
+    <blockquote>What does the customer know about the problem, and what do you know that they don't?<cite>VP of Sales · notes p.4</cite></blockquote>
+    <blockquote>Give one pager on highly contextual and relevant data for the meeting.<cite>VP of Sales · notes p.8</cite></blockquote>
+    <blockquote>Minimal note taking. No one likes to write notes. AI can just ask, or provide: draft next actions, summarise meeting, who to talk to, schedule.<cite>VP of Sales · notes p.12</cite></blockquote>
+    <blockquote>Doesn't have to be desktop. On the move, or voice based.<cite>VP of Sales · notes p.9</cite></blockquote>
+    <blockquote>Scoring and numbers, visualisation. Descriptive is harder to parse. Adjust weights, accuracy alignment, get better over time.<cite>VP of Sales · notes p.11</cite></blockquote>
+    <blockquote>Customer service tickets and complaints in different systems. Mine data.<cite>VP of Sales · notes p.6</cite></blockquote>
+  </div>
+
+  <h3 class="sub">Thirty-three raw pains, and where each one went</h3>
+  <p class="prose">This is the first diamond closing, drawn rather than described. Every pain found in the interview and the secondary reading is a chip, coloured by the insight it eventually collapsed into. Solid outline came from the VP; dashed came from secondary reading. The point of the picture is the balance: insight 4 is the biggest cluster and it draws from both, while insight 5 has exactly one pain under it. That is worth saying out loud: insight 5 came from the VP's framing of the problem rather than from a pile of complaints, so it is the insight with the thinnest evidence and the first one I would go back and test.</p>
+  <div class="painwrap">
+    <div class="pains">
+      <span class="pn k1"><i></i>The CRM is a desktop tool used by people in plants</span>
+      <span class="pn k1"><i></i>Notes are written late or not at all</span>
+      <span class="pn k1"><i></i>Nobody likes writing notes</span>
+      <span class="pn k1"><i></i>Dashboards report upwards rather than help downwards</span>
+      <span class="pn k1 sec"><i></i>Up to 60% of rep time goes to non-selling work</span>
+      <span class="pn k1 sec"><i></i>Reps see the CRM as a reporting obligation</span>
+      <span class="pn k1 sec"><i></i>Shadow spreadsheets everywhere</span>
+      <span class="pn k1 sec"><i></i>Sellers are told to log activity, not given anything back</span>
+      <span class="pn k1 sec"><i></i>Steep learning curves</span>
+      <span class="pn k2"><i></i>Ten approvers per deal</span>
+      <span class="pn k2"><i></i>Deals need five or six meetings</span>
+      <span class="pn k2"><i></i>Who reports to whom is unknown</span>
+      <span class="pn k2"><i></i>LinkedIn paths are found by hand</span>
+      <span class="pn k2 sec"><i></i>Standard CRMs model individuals, not committees</span>
+      <span class="pn k2 sec"><i></i>Staggered approval stages are not represented</span>
+      <span class="pn k2 sec"><i></i>74% of buying teams argue internally</span>
+      <span class="pn k3"><i></i>Sixty leads and no basis to rank them</span>
+      <span class="pn k3"><i></i>Entertainment budget has to be aimed somewhere</span>
+      <span class="pn k3"><i></i>The first meeting is spent understanding, not selling</span>
+      <span class="pn k3 sec"><i></i>Forecasting is unreliable because the inputs are optimistic</span>
+      <span class="pn k4"><i></i>Relevant data sits in different systems</span>
+      <span class="pn k4"><i></i>Past orders are not next to tickets</span>
+      <span class="pn k4"><i></i>The same record means different things to sales and procurement</span>
+      <span class="pn k4"><i></i>Pre-meeting research is manual and repeated</span>
+      <span class="pn k4"><i></i>Competitor position is guesswork</span>
+      <span class="pn k4"><i></i>Buyers who knew you at another employer are invisible</span>
+      <span class="pn k4"><i></i>External data has to be bought and then reconciled</span>
+      <span class="pn k4"><i></i>Filings are read manually</span>
+      <span class="pn k4 sec"><i></i>Dirty, duplicated contact data</span>
+      <span class="pn k4 sec"><i></i>Integration with ERP and quoting tools breaks</span>
+      <span class="pn k4 sec"><i></i>Existing AI is bolted on as a summariser, not built into the data model</span>
+      <span class="pn k5"><i></i>Regulatory nuance is looked up ad hoc</span>
+      <span class="pn k1 sec"><i></i>Configuration cost grows with the team</span>
+    </div>
+    <div class="painkey">
+      <span class="k1"><i></i><b>1</b> The CRM takes and never gives &middot; 10</span>
+      <span class="k2"><i></i><b>2</b> The data model is wrong, not the interface &middot; 7</span>
+      <span class="k3"><i></i><b>3</b> Where does the next hour go &middot; 4</span>
+      <span class="k4"><i></i><b>4</b> Context is scattered and its meaning depends on who asks &middot; 11</span>
+      <span class="k5"><i></i><b>5</b> What counts as a signal is industry-specific &middot; 1</span>
+      <span class="srckey"><i class="sol"></i>From the interview</span>
+      <span class="srckey"><i class="das"></i>From secondary reading</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================== DEFINE ============================== -->
+<section id="define">
+<div class="wrap">
+  <div class="shead">
+    <span class="mk">2 · DEFINE</span>
+    <div>
+      <h2>Which problem, and where in the flow</h2>
+      <p>Thirty-three raw pains collapse into five insights. Then the harder question, and the one that decides the whole submission: of the nine stages a B2B seller moves through, which one deserves the twenty-four hours.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">Five insights</h3>
+  <div class="ins">
+    <div class="i"><span class="n">1</span>
+      <h4>The CRM takes and never gives</h4>
+      <p>It asks for effort at the seller's worst moment, straight after a meeting, and gives back a report aimed at their manager. That is the whole adoption problem. Nothing about field design fixes an exchange that is one-directional.</p>
+      <div class="because"><b>Evidence:</b> up to 60% of rep time on non-selling tasks; reps describe CRM as a reporting tool and keep shadow spreadsheets; "no one likes to write notes".</div>
+    </div>
+    <div class="i"><span class="n">2</span>
+      <h4>The data model is wrong, not the interface</h4>
+      <p>Deals are decided by about ten people across procurement, operations, quality, finance and legal, with reporting lines and conflicting motives. CRMs store a flat list of contacts on an account. Everything a seller needs to know about a committee has to be remembered instead of recorded.</p>
+      <div class="because"><b>Evidence:</b> "ten people who need approvals, target teams not individuals"; Gartner finds 74% of buying teams in unhealthy conflict; secondary research names committee modelling as a standing CRM weakness.</div>
+    </div>
+    <div class="i"><span class="n">3</span>
+      <h4>The seller's real question is "where does the next hour go"</h4>
+      <p>Not "what is the status of this deal". Sixty-one live leads, a fixed travel and entertainment budget, and three or four deals that can actually close this quarter. A CRM that answers status questions is answering the manager's question, not the seller's.</p>
+      <div class="because"><b>Evidence:</b> "60 leads, prioritise where and when to use money and resources, limited time and budget"; the 1 million → 100 → 3–4 funnel in the notes.</div>
+    </div>
+    <div class="i"><span class="n">4</span>
+      <h4>Context that wins deals is scattered, and its meaning depends on who asks</h4>
+      <p>Past orders, service tickets, complaints, filings, job posts and connection paths live in systems that do not know they describe the same account. Joining them is only half the job. A late order means a credit risk to finance and a trust problem to the seller.</p>
+      <div class="because"><b>Evidence:</b> "tickets and complaints in different systems, mine data"; "each person means something different for their data based on who's asking".</div>
+    </div>
+    <div class="i"><span class="n">5</span>
+      <h4>What counts as a signal is industry-specific</h4>
+      <p>A capex announcement is the strongest possible signal to someone selling consumables to a forging plant, and close to noise to someone selling logistics software. A regulatory observation is decisive in pharma and irrelevant in auto components. A single global lead score is therefore wrong everywhere.</p>
+      <div class="because"><b>Evidence:</b> "quality of product depends on industry, who buys"; "match product to client, adjust weights, get better over time"; the seller's own example was material procurement timing.</div>
+    </div>
+  </div>
+
+  <h3 class="sub">Where in the flow to intervene</h3>
+  <p class="prose">The nine stages below come from the interview's own process, cross-checked against the practitioner video. Each one was scored on two questions, and both bars are drawn: <b>the red bar is how much the CRM hurts here</b>, and <b>the grey bar underneath is how much of the seller's own judgement is at stake</b>. Reading them together is the whole argument. Stage 4 has the most judgement at stake and the least CRM pain, which is exactly why assistance there is intrusive rather than useful. Stages 3 and 5 are the only two where both bars are long. The intervention goes where both are high <em>and</em> where a fix compounds, because the output of one stage becomes the input of the next.</p>
+  <div class="scroller" style="padding-bottom:4px">
+    <div class="flow">
+      <div class="fl"><span class="fn">1 · Territory &amp; ICP</span><span class="heat"><i style="width:45%"></i></span><span class="jud"><i style="width:60%"></i></span><span class="fm">Annual, done in spreadsheets. Painful but infrequent.</span></div>
+      <div class="fl"><span class="fn">2 · Prospecting</span><span class="heat"><i style="width:55%"></i></span><span class="jud"><i style="width:35%"></i></span><span class="fm">Crowded with tools already. ZoomInfo, Apollo, Navigator.</span></div>
+      <div class="fl picked"><span class="fn">3 · Pre-meeting research</span><span class="heat"><i style="width:92%"></i></span><span class="jud"><i style="width:88%"></i></span><span class="fm">High stakes, entirely manual, repeated before every one of 5–6 meetings. <b>Chosen.</b></span></div>
+      <div class="fl"><span class="fn">4 · In the meeting</span><span class="heat"><i style="width:40%"></i></span><span class="jud"><i style="width:98%"></i></span><span class="fm">Consent and attention cost. Assistance here is intrusive.</span></div>
+      <div class="fl picked"><span class="fn">5 · Post-meeting capture</span><span class="heat"><i style="width:96%"></i></span><span class="jud"><i style="width:92%"></i></span><span class="fm">The single most avoided task in the CRM, and the source of every downstream data problem. <b>Chosen.</b></span></div>
+      <div class="fl"><span class="fn">6 · Committee work</span><span class="heat"><i style="width:85%"></i></span><span class="jud"><i style="width:80%"></i></span><span class="fm">Badly served, but it is a data model, not a screen. Built as the spine of both journeys.</span></div>
+      <div class="fl"><span class="fn">7 · Proposal &amp; negotiation</span><span class="heat"><i style="width:60%"></i></span><span class="jud"><i style="width:75%"></i></span><span class="fm">Depends entirely on the quality of stages 3 and 5.</span></div>
+      <div class="fl"><span class="fn">8 · Paper process</span><span class="heat"><i style="width:70%"></i></span><span class="jud"><i style="width:25%"></i></span><span class="fm">Real pain, mostly legal and procurement workflow. Large build, little learning in 24 hours.</span></div>
+      <div class="fl"><span class="fn">9 · Handover &amp; invoicing</span><span class="heat"><i style="width:50%"></i></span><span class="jud"><i style="width:20%"></i></span><span class="fm">Owned by other teams and other systems.</span></div>
+    </div>
+  </div>
+  <div class="flowkey"><span><i class="h"></i>How much the CRM hurts here</span><span><i class="j"></i>How much of the seller's judgement is at stake</span></div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 980 300" width="980" height="300" role="img" aria-label="The two chosen stages form a loop: the hour before a meeting feeds the meeting, which feeds the ten minutes after, which feeds the next hour before">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 10 5 0 10z" fill="var(--ink-3)"/></marker>
+        <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 10 5 0 10z" fill="var(--accent)"/></marker>
+      </defs>
+      <rect x="40" y="46" width="250" height="104" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <text x="62" y="78" class="dgs">STAGE 3</text>
+      <text x="62" y="106" class="dgt">The hour before</text>
+      <text x="62" y="130" class="dgb">Needs synthesis. Gets a filing cabinet.</text>
+
+      <rect x="365" y="46" width="250" height="104" rx="14" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1.5"/>
+      <text x="387" y="78" class="dgs">STAGE 4</text>
+      <text x="387" y="106" class="dgt">The meeting</text>
+      <text x="387" y="130" class="dgb">Deliberately left alone.</text>
+
+      <rect x="690" y="46" width="250" height="104" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <text x="712" y="78" class="dgs">STAGE 5</text>
+      <text x="712" y="106" class="dgt">The ten minutes after</text>
+      <text x="712" y="130" class="dgb">Needs capture. Gets a form.</text>
+
+      <path d="M296 98 H357" stroke="var(--ink-3)" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <path d="M621 98 H682" stroke="var(--ink-3)" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <text x="326" y="84" text-anchor="middle" class="dgl halo">the brief</text>
+      <text x="651" y="84" text-anchor="middle" class="dgl halo">90 seconds</text>
+
+      <path d="M815 156 V228 Q815 246 795 246 H185 Q165 246 165 228 V158"
+        stroke="var(--accent)" stroke-width="2.5" fill="none" marker-end="url(#arA)" stroke-dasharray="7 5"/>
+      <text x="490" y="241" text-anchor="middle" class="dgla halo">what she captured after this meeting is what the next brief opens with</text>
+      <text x="490" y="282" text-anchor="middle" class="dgb">five or six times per deal &#183; fixing either stage alone leaks</text>
+    </svg>
+  </div>
+  <h4 class="sub">Why these two and not the obvious one</h4>
+  <p class="prose">The obvious answer to "fix the CRM" is prospecting and pipeline, because that is where the software market is. It was rejected: that stage is already crowded with competent tools, and the interview did not complain about it. Stages 3 and 5 were chosen because they are the same loop. The hour before a meeting needs synthesis and gets a filing cabinet. The ten minutes after needs capture and gets a form. And what happens in stage 5 is exactly what stage 3 needs next time, so fixing one makes the other better every cycle. Fixing either alone leaks.</p>
+
+  <div class="problem">
+    <h3>The problem, as framed</h3>
+    <p>A seller carrying 61 live accounts, each decided by about ten people, has to choose where the next hour goes, walk in knowing something the buyer does not, and walk out without paying a twenty-minute tax for having had a conversation.</p>
+    <div class="hm">Today's CRM helps with none of the three, because it stores records of people instead of a model of the account. So: how might we make the system give the seller something before it asks them for anything, and learn enough from the asking to give more next time?</div>
+  </div>
+
+  <h3 class="sub">Principles the design has to obey</h3>
+  <div class="princ">
+    <div class="pr"><b>Give before you take</b><span>Every screen that asks for input has already handed over something worth more than the input.</span></div>
+    <div class="pr"><b>Ask only what cannot be inferred</b><span>If the system can work it out from a filing, an order or a calendar, it does not get to ask.</span></div>
+    <div class="pr"><b>Show the diff, never write silently</b><span>The seller sees exactly what will change in the account before anything is committed.</span></div>
+    <div class="pr"><b>Score with the industry's own factors</b><span>No global lead score. Each vertical gets its own factors, weights and learning.</span></div>
+    <div class="pr"><b>Every number opens its source</b><span>Not a citation, the record itself. One tap gets the purchase-order rows, the ticket, the slide. A number a seller cannot trace is one she will not say out loud.</span></div>
+    <div class="pr"><b>Nothing changes behind her</b><span>A newer truth is offered and named, never applied without a tap. A system that updates itself behind you is one you stop trusting.</span></div>
+    <div class="pr"><b>Built for a car park, not a desk</b><span>The capture journey assumes one hand, poor signal and ninety seconds of patience.</span></div>
+  </div>
+
+  <h4 class="sub">Deliberately not doing</h4>
+  <p class="prose">No manager dashboard, because insight 1 says the reporting layer is the disease. No in-meeting assistance, because consent and attention costs outweigh the gain. No outbound email sequencing, which is a solved market. No contract and legal workflow, which is the largest build with the least to learn in a day.</p>
+</div>
+</section>
+
+<!-- ============================== DEVELOP ============================== -->
+<section id="develop">
+<div class="wrap">
+  <div class="shead">
+    <span class="mk">3 · DEVELOP</span>
+    <div>
+      <h2>One hundred ideas, six directions, one benchmark</h2>
+      <p>Ideas were generated across the whole nine-stage flow, including the stages that were never going to be built, because an idea at stage 8 often reframes stage 5. Volume was the point. The first twenty are predictable, the next forty get specific, and the last forty are where the uncomfortable ones live.</p>
+    </div>
+  </div>
+
+  <p class="prose">You do not have to read a hundred ideas. The shape is the argument: every square below is one idea, placed on the stage it belongs to and coloured by what happened to it. The two stages that became the product are also the two with the most squares, which is not a coincidence &mdash; it is what the Define section decided, drawn after the fact. <b>Tap any square to read that idea.</b></p>
+  <div class="imxwrap">
+    <div class="imx" id="imx"></div>
+    <div class="imxcap" id="imxcap">Tap a square.</div>
+    <div class="imxkey">
+      <span><i class="kept"></i>Built &mdash; visible in the prototype or in this document</span>
+      <span><i class="parked"></i>Parked &mdash; survived the cut, out of scope for one day</span>
+      <span><i class="killed"></i>Killed &mdash; rejected on principle, with the reason given</span>
+    </div>
+  </div>
+  <p style="margin:0 0 14px"><button class="listbtn" id="itoggle" aria-expanded="false">Read all 100, one by one</button></p>
+  <div class="ibar" id="ibar" hidden>
+    <span class="lab">Verdict</span>
+    <button data-f="all" aria-pressed="true">All 100</button>
+    <button data-f="kept" aria-pressed="false">Built</button>
+    <button data-f="parked" aria-pressed="false">Parked</button>
+    <button data-f="killed" aria-pressed="false">Killed</button>
+    <span class="count" id="icount"></span>
+  </div>
+  <div class="ideas" id="ideas" hidden></div>
+
+  <h3 class="sub">The hundred collapse into six directions</h3>
+  <div class="clusters">
+    <div class="cl win"><span class="cx">DIRECTION A</span><h4>The ranked week</h4><p>Score every account nightly on industry-specific factors and show the three that deserve this week, with the money and travel budget aimed at them.</p><span class="verdict">Built, as the rail and the report card</span></div>
+    <div class="cl win"><span class="cx">DIRECTION B</span><h4>The contextual brief</h4><p>Join internal systems and public sources into a one-pager that says what they know, what you know that they do not, and what to ask.</p><span class="verdict">Built, as journey one</span></div>
+    <div class="cl win"><span class="cx">DIRECTION C</span><h4>The committee as an object</h4><p>Model the ten people, their reporting lines, their stance and your path to each, and treat coverage as a score.</p><span class="verdict">Built, as the spine of both journeys</span></div>
+    <div class="cl win"><span class="cx">DIRECTION D</span><h4>Zero-friction capture</h4><p>Ninety seconds of speech, three questions back, and a reviewable diff that updates the committee, the constraints and the forecast.</p><span class="verdict">Built, as journey two</span></div>
+    <div class="cl"><span class="cx">DIRECTION E</span><h4>The paper-process machine</h4><p>Pre-filled security questionnaires, validation packs, redline triage and approval routing.</p><span class="verdict no">Parked. Highest build cost, least new learning in 24 hours</span></div>
+    <div class="cl"><span class="cx">DIRECTION F</span><h4>The honest system</h4><p>Provenance and confidence on every field, deliberate forgetting, seller disagreement as training data.</p><span class="verdict no">Built, as the source registry behind every claim</span></div>
+  </div>
+
+  <h3 class="sub">The benchmark: what Pipedrive got right, and where it had to be left behind</h3>
+  <p class="prose">Pipedrive was named in the interview as the reference, and it earned that: it is the cleanest mainstream CRM and the clearest proof that a sales tool can be pleasant to use. It is also built around a model this design rejects, so it is the most useful object in the research &mdash; not a competitor to beat, but a well-made thing to argue with. Three of its decisions were taken, two were changed, and four were rejected, and the four rejections are where Ontuit actually is.</p>
+  <div class="bench">
+    <div class="br take"><span class="bv">Taken</span><h5>Stage bar across the top of every deal</h5><p>Kept, and then made to mean something: the bar fills by exit conditions met, so it reads <b>Meeting &middot; 3/5</b>. Pipedrive's bar tells you where the deal is. This one tells you what is standing in the way.</p></div>
+    <div class="br take"><span class="bv">Taken</span><h5>Density without clutter, and controls that look like controls</h5><p>Taken wholesale. Pipedrive is the cleanest mainstream CRM and that is not an accident, it is restraint. Every surface in Ontuit was checked against it: if a control does not look pressable, it is wrong.</p></div>
+    <div class="br take"><span class="bv">Taken</span><h5>Telling you a deal has gone quiet</h5><p>Taken and sharpened. Pipedrive marks a deal as rotting. Ontuit puts fifty-eight accounts under a line that says <b>not worth this week</b>, which is the same judgement said out loud instead of as a warning badge.</p></div>
+    <div class="br change"><span class="bv">Changed</span><h5>One-click activity logging</h5><p>The fastest form is still a form. Replaced with ninety seconds of speech and three questions the system could not infer. Pipedrive made logging cheap; the goal here was to make it something other than logging.</p></div>
+    <div class="br change"><span class="bv">Changed</span><h5>Email, call and note sync into a per-deal timeline</h5><p>A timeline is a record, and a record cannot be wrong, which is another way of saying it is not telling the seller anything. Replaced by signals clustered by what they are evidence <i>about</i> &mdash; the clock, the money, the wound, the room. A cluster is a claim, and a wrong cluster is visibly wrong.</p></div>
+    <div class="br drop"><span class="bv">Rejected</span><h5>The kanban pipeline board</h5><p>Rejected, and this is the biggest single departure. A board is a manager's view of a pipeline. A seller's question is where the next hour goes, and no arrangement of columns answers it. Ontuit opens on today's imperatives and a ranked week.</p></div>
+    <div class="br drop"><span class="bv">Rejected</span><h5>Moving a deal forward by dragging its card</h5><p>Rejected on the same grounds as the board. Dragging makes the stage a self-reported opinion, which is why pipeline data is unreliable everywhere. In Ontuit nobody sets the stage: it is whatever its exit conditions currently say, and the conditions are industry-specific.</p></div>
+    <div class="br drop"><span class="bv">Rejected</span><h5>Custom fields, configurable on anything</h5><p>Rejected. Configurability is how a CRM becomes bloated and how its data goes dirty &mdash; it is the named complaint in the secondary reading, and the cost lands on the seller. Ontuit ships fixed, industry-specific models instead and takes the loss of flexibility deliberately.</p></div>
+    <div class="br drop"><span class="bv">Rejected</span><h5>The insights and reports module</h5><p>Rejected, because insight 1 says the reporting layer is the disease. There is no manager dashboard in Ontuit at all, which is the single most expensive thing on this list to say no to.</p></div>
+  </div>
+  <div class="benchnote"><b>The underlying disagreement, in one line.</b> Pipedrive is a very good instrument for recording what a seller already knows. Ontuit is a bet that the expensive problem is the opposite one: the seller does not know enough, and the hour before the meeting is where that gets decided. Every row above follows from that single difference, including the ones where Pipedrive is simply right and was copied.</div>
+
+  <h3 class="sub">Journey maps</h3>
+  <p class="prose">Two journeys, each mapped as it is today and as the prototype makes it. The pain row is what the seller actually says. The opportunity row is what became a screen.</p>
+
+  <div class="jtitle"><h4>Journey one · the hour before the meeting</h4><span class="tagx now">Today</span></div>
+  <div class="scroller jwrap">
+    <div class="jm">
+      <div class="rh">Phase</div>
+      <div class="ph">Remember it exists<span>T-24h</span></div>
+      <div class="ph">Hunt for context<span>T-90min</span></div>
+      <div class="ph">Guess the room<span>T-60min</span></div>
+      <div class="ph">Write something<span>T-30min</span></div>
+      <div class="ph">Walk in<span>T-0</span></div>
+      <div class="rh">Doing</div>
+      <div>Sees the calendar entry. Opens the CRM, finds the last note is four months old and says "good call".</div>
+      <div>Opens ERP for past orders, the service desk for tickets, LinkedIn for the attendees, Google for news. Four tabs, no joins.</div>
+      <div>Checks the invite list. Recognises two names of five. Does not know who reports to whom or who signs.</div>
+      <div>Copies fragments into a Word document or a notebook. Picks questions from memory and habit.</div>
+      <div>Walks in with a product pitch and an intention to "understand them".</div>
+      <div class="rh">Thinking</div>
+      <div>"What happened with these people last time?"</div>
+      <div>"There was a complaint, I'm sure of it. Which system was that in?"</div>
+      <div>"Who actually decides this?"</div>
+      <div>"What do I know that they don't? No time, I'll wing it."</div>
+      <div>"First meeting is for understanding anyway."</div>
+      <div class="rh">Pain</div>
+      <div class="pain">The record is a log, not a brief.</div>
+      <div class="pain">45 minutes of manual joining, repeated before all 5–6 meetings of the deal.</div>
+      <div class="pain">The committee is invisible, so multithreading is luck.</div>
+      <div class="pain">No benchmark, so no asymmetry of information.</div>
+      <div class="pain">Opens on price, which is the ground the competitor wins on.</div>
+      <div class="rh emo"></div>
+      <div class="emo" style="grid-column:2/-1;padding:0">
+        <svg viewBox="0 0 500 54" width="100%" height="54" preserveAspectRatio="none" role="img" aria-label="Seller confidence falls through the preparation, from neutral to low">
+          <polyline points="50,20 150,30 250,40 350,42 450,34" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+          <circle cx="50" cy="20" r="4" fill="var(--bad)"/><circle cx="150" cy="30" r="4" fill="var(--bad)"/>
+          <circle cx="250" cy="40" r="4" fill="var(--bad)"/><circle cx="350" cy="42" r="4" fill="var(--bad)"/>
+          <circle cx="450" cy="34" r="4" fill="var(--bad)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="jtitle"><h4>Journey one · with Ontuit</h4><span class="tagx next">Designed</span></div>
+  <div class="scroller jwrap">
+    <div class="jm">
+      <div class="rh">Phase</div>
+      <div class="ph">Arrive at a ranked week<span>Monday 09:42</span></div>
+      <div class="ph">Read the report card<span>2 min</span></div>
+      <div class="ph">See the room<span>3 min</span></div>
+      <div class="ph">Read the one-pager<span>4 min</span></div>
+      <div class="ph">Walk in<span>T-0</span></div>
+      <div class="rh">Doing</div>
+      <div>Opens Ontuit. Sixty-one leads are already ranked; three are above the attention line and fifty-eight are below it.</div>
+      <div>Sees what carried over from the last meeting, then 86, up 5 this week, the six factors with their evidence, and the three conditions standing between here and Proposal.</div>
+      <div>Sees all ten stakeholders in five teams, their stance, and her path to each. The CFO is marked as her blind spot.</div>
+      <div>Reads what they know, what she knows that they do not, the leverage, the open wound to clear first, and five questions. Sends it to her phone.</div>
+      <div>Opens by closing the October complaint, then reframes price as cost of consumption.</div>
+      <div class="rh">Thinking</div>
+      <div>"These six, and the budget goes to Meridian."</div>
+      <div>"Three things between here and Proposal, and two are mine to clear."</div>
+      <div>"I need Deshpande to tell me the approval route today."</div>
+      <div>"Their consumption is 11% above median. That's the meeting."</div>
+      <div>"I know something they don't."</div>
+      <div class="rh">Opportunity made real</div>
+      <div class="opp">Prioritisation by industry-weighted score, not by deal size or recency.</div>
+      <div class="opp">Scores carry their evidence and their source, so she can defend them.</div>
+      <div class="opp">The committee is a first-class object, with coverage as a factor.</div>
+      <div class="opp">Asymmetry of information as the centre of the brief, not a summary.</div>
+      <div class="opp">The brief names what to do first, not just what to know.</div>
+      <div class="rh emo"></div>
+      <div class="emo" style="grid-column:2/-1;padding:0">
+        <svg viewBox="0 0 500 54" width="100%" height="54" preserveAspectRatio="none" role="img" aria-label="Seller confidence rises through the prepared journey">
+          <polyline points="50,34 150,26 250,22 350,14 450,10" fill="none" stroke="var(--good)" stroke-width="2.5"/>
+          <circle cx="50" cy="34" r="4" fill="var(--good)"/><circle cx="150" cy="26" r="4" fill="var(--good)"/>
+          <circle cx="250" cy="22" r="4" fill="var(--good)"/><circle cx="350" cy="14" r="4" fill="var(--good)"/>
+          <circle cx="450" cy="10" r="4" fill="var(--good)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="jtitle"><h4>Journey two · the ten minutes after the meeting</h4><span class="tagx now">Today</span></div>
+  <div class="scroller jwrap">
+    <div class="jm">
+      <div class="rh">Phase</div>
+      <div class="ph">Walk out<span>T+2min</span></div>
+      <div class="ph">Intend to log it<span>T+10min</span></div>
+      <div class="ph">Evening<span>T+9h</span></div>
+      <div class="ph">Write the minimum<span>T+9h10</span></div>
+      <div class="ph">Next meeting<span>T+3 weeks</span></div>
+      <div class="rh">Doing</div>
+      <div>Scribbles three words in a notebook in the car park. Takes a call.</div>
+      <div>Opens the CRM app on the phone, sees a form with fourteen fields, closes it.</div>
+      <div>Back at a laptop. Remembers the big points, has lost the name of the finance person and the exact date they asked for.</div>
+      <div>Types a two-line note, leaves the stage unchanged, does not add the new contact, forgets the deadline.</div>
+      <div>Arrives with a brief built on a record that is missing the only four things that mattered.</div>
+      <div class="rh">Thinking</div>
+      <div>"I'll remember this, it was a good meeting."</div>
+      <div>"Not doing that on a phone."</div>
+      <div>"What was her name? Kavita something."</div>
+      <div>"Good enough. Nobody reads these anyway."</div>
+      <div>"Why does this say Discovery? And who is Imran?"</div>
+      <div class="rh">Pain</div>
+      <div class="pain">The most valuable data is perishable and nothing catches it.</div>
+      <div class="pain">A form at the worst possible moment. This is where adoption dies.</div>
+      <div class="pain">Eight hours of decay. Names and dates go first.</div>
+      <div class="pain">The committee, the stage and the forecast all silently rot.</div>
+      <div class="pain">The next brief inherits the gap, so the loop degrades every cycle.</div>
+      <div class="rh emo"></div>
+      <div class="emo" style="grid-column:2/-1;padding:0">
+        <svg viewBox="0 0 500 54" width="100%" height="54" preserveAspectRatio="none" role="img" aria-label="Seller energy drops sharply when faced with the form and stays low">
+          <polyline points="50,12 150,38 250,42 350,46 450,44" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+          <circle cx="50" cy="12" r="4" fill="var(--bad)"/><circle cx="150" cy="38" r="4" fill="var(--bad)"/>
+          <circle cx="250" cy="42" r="4" fill="var(--bad)"/><circle cx="350" cy="46" r="4" fill="var(--bad)"/>
+          <circle cx="450" cy="44" r="4" fill="var(--bad)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="jtitle"><h4>Journey two · with Ontuit</h4><span class="tagx next">Designed</span></div>
+  <div class="scroller jwrap">
+    <div class="jm">
+      <div class="rh">Phase</div>
+      <div class="ph">The nudge<span>T+4min</span></div>
+      <div class="ph">Ninety seconds<span>T+5min</span></div>
+      <div class="ph">Three questions back<span>T+6min</span></div>
+      <div class="ph">What changes<span>T+7min</span></div>
+      <div class="ph">What happens next<span>T+8min</span></div>
+      <div class="rh">Doing</div>
+      <div>Phone asks how Meridian went, because the calendar says the meeting ended. The recording is already transcribed; one tap.</div>
+      <div>Talks the way she would to a colleague, out of order, names half-remembered. This is her read of the room, which the recording cannot hear. Underneath, three files that came out with her &mdash; a whiteboard photo, the spec emailed mid-meeting, a card &mdash; each already read, each droppable.</div>
+      <div>Three one-tap answers, or says something the system did not offer, in her own words.</div>
+      <div>Six grouped changes, each one a picture. Accepts five, edits one, rejects none.</div>
+      <div>Picks who gets what, in three groups: the summary inside Vantor, minutes out to the customer, and one row into her own spreadsheet. Takes the Thursday slot with the quality gatekeeper, reads the drafted agenda, keeps the three tasks. Then opens the account and lets it update.</div>
+      <div class="rh">Thinking</div>
+      <div>"Fine, ninety seconds."</div>
+      <div>"It took the Kavita thing. Good."</div>
+      <div>"Neither answer fits. I'll just say what happened."</div>
+      <div>"It caught that Imran was a stale guess. I'd never have fixed that."</div>
+      <div>"It booked the meeting I was going to forget, and wrote the agenda."</div>
+      <div class="rh">Opportunity made real</div>
+      <div class="opp">Calendar-triggered, at the moment memory is freshest. The recording is an input, not the product.</div>
+      <div class="opp">Speech, not structure. The system does the structuring.</div>
+      <div class="opp">Questions are the inference gap made visible, and none of them traps her in preset answers.</div>
+      <div class="opp">Changes are shown as pictures, with accept, edit and reject on each.</div>
+      <div class="opp">The concierge part: it distributes, schedules, drafts and chases, rather than filing. Internal, external and never are three separate groups, so the recording cannot leave by accident, and her own spreadsheet is fed rather than fought. The account updates in front of her, on her say-so.</div>
+      <div class="rh emo"></div>
+      <div class="emo" style="grid-column:2/-1;padding:0">
+        <svg viewBox="0 0 500 54" width="100%" height="54" preserveAspectRatio="none" role="img" aria-label="Seller energy stays high and rises through the capture journey">
+          <polyline points="50,22 150,18 250,16 350,12 450,8" fill="none" stroke="var(--good)" stroke-width="2.5"/>
+          <circle cx="50" cy="22" r="4" fill="var(--good)"/><circle cx="150" cy="18" r="4" fill="var(--good)"/>
+          <circle cx="250" cy="16" r="4" fill="var(--good)"/><circle cx="350" cy="12" r="4" fill="var(--good)"/>
+          <circle cx="450" cy="8" r="4" fill="var(--good)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sub">Service blueprint</h3>
+  <p class="prose">The two journeys are one cycle, so they share a blueprint. The lanes below separate what the seller does, what the interface shows, what happens out of sight, and which systems are relied on. The red cells are the failure points that decide whether this works in a real company.</p>
+  <div class="bplegend">
+    <span><i class="sw" style="background:var(--accent-soft)"></i>Evidence the seller or customer sees</span>
+    <span><i class="sw" style="background:var(--bad-soft)"></i>Failure point</span>
+    <span style="color:var(--ink-3)">Scrolls sideways</span>
+  </div>
+  <div class="scroller">
+    <div class="bp">
+      <div class="lane">Time</div>
+      <div class="th">Nightly<span>T-24h</span></div>
+      <div class="th">Hour before<span>T-60min</span></div>
+      <div class="th">In the room<span>T-0</span></div>
+      <div class="th">Car park<span>T+4min</span></div>
+      <div class="th">Commit<span>T+8min</span></div>
+      <div class="th">Next cycle<span>T+1 day</span></div>
+
+      <div class="lane">Evidence</div>
+      <div class="ev">A ranked week in the rail, six accounts above the line</div>
+      <div class="ev">Report card, committee map, signals with sources, one-pager</div>
+      <div class="ev">The printed or phone one-pager, and the five questions</div>
+      <div class="ev">A notification that names the account and asks one question, with three files from the meeting already waiting</div>
+      <div class="ev">Six change cards, each with accept, edit and reject, then three groups of recipients, calendar slots, and the exact spreadsheet row</div>
+      <div class="ev">The account itself, updated on her say-so, and a better one-pager for the next meeting</div>
+
+      <div class="lane">Seller actions</div>
+      <div>Nothing. She is asleep.</div>
+      <div>Reads, sends the brief to her phone, decides her opening</div>
+      <div>Opens with the complaint, asks the five questions, listens</div>
+      <div>Taps once, talks for ninety seconds</div>
+      <div>Answers three questions, scans six change cards, reads the minutes before they go, picks recipients and a slot</div>
+      <div>Sends the follow-up, keeps the Thursday hold</div>
+
+      <div class="lane">Frontstage<br>interface</div>
+      <div>Desktop rail, sorted by industry-weighted score</div>
+      <div>Account view: four tabs, provenance on every claim</div>
+      <div>Phone, read-only. No assistance, no recording.</div>
+      <div>Lock-screen nudge, then a microphone, a live transcript, and the attachments with what was read out of each</div>
+      <div>Question cards with one-tap or free-text answers, then visual change cards</div>
+      <div>A banner offering the updated account, then the report card with what moved and why</div>
+
+      <div class="lane">Backstage<br>AI &amp; services</div>
+      <div>Signal ingestion, entity resolution, re-scoring, change detection</div>
+      <div>Retrieval across joined sources, brief generation, question generation from ontology gaps</div>
+      <div class="fail">Nothing assists her. A recorder runs only with consent captured in the room, and the customer's policy can forbid it.</div>
+      <div>Calendar watch fires the nudge. Speech to text, then entity extraction. Document and image understanding on the attachments, resolved against the same entities</div>
+      <div>Inference gap detection, change proposal, summary written per audience, task and invite drafting, weight update</div>
+      <div>Outcome feedback into the industry model, confidence decay on unconfirmed signals</div>
+
+      <div class="lane">Support<br>systems</div>
+      <div>ERP orders, service desk, email, calendar, filings, job posts, LinkedIn, third-party data</div>
+      <div>Ontology store: accounts, people, teams, constraints, objections, signals, with roles and perspectives</div>
+      <div>Phone, offline copy of the brief</div>
+      <div>Offline capture queue, syncs when signal returns</div>
+      <div>Write-back to the ontology, task service, mail and calendar, plus her own spreadsheet through five columns she named</div>
+      <div>Per-industry scoring models, versioned, with an audit trail</div>
+
+      <div class="lane">Failure<br>points</div>
+      <div class="fail">Entity resolution: two systems calling the same plant different names</div>
+      <div class="fail">A confident brief built on a wrong inference. Mitigated by showing sources and marking inference</div>
+      <div class="fail">The seller ignores the brief and pitches product anyway</div>
+      <div class="fail">No signal in the plant, or she taps Later and never returns</div>
+      <div class="fail">Change fatigue. Grouping fourteen edits into six cards helps, but accept-all is still the easy path. And the outbound risk: a generic Share would put a recorded negotiation one tap from a customer's inbox, which is why internal, external and never are separated and the recording has no send at all</div>
+      <div class="fail">Model drift and a feedback loop that learns from its own suggestions</div>
+    </div>
+  </div>
+
+  <h3 class="sub">Why ontology, concretely</h3>
+  <p class="prose">The interview opened with ontology as relationships, meanings, contexts and perspective. In the prototype that is not a diagram, it is the reason the product can do anything. One late delivery is four different facts depending on who is asking, and a CRM that stores it as a single activity record cannot serve any of them.</p>
+  <div class="diagram">
+    <svg viewBox="0 0 980 330" width="980" height="330" role="img" aria-label="One event read four ways: to the seller, to procurement, to the plant, to finance">
+      <rect x="315" y="18" width="350" height="62" rx="14" fill="var(--ink)"/>
+      <text x="490" y="46" text-anchor="middle" class="dgw">One event</text>
+      <text x="490" y="68" text-anchor="middle" class="dgws">Delivery slipped 11 days, October</text>
+      <g stroke="var(--line-strong)" stroke-width="1.5" fill="none">
+        <path d="M400 82 V118 Q400 132 386 132 H135 Q121 132 121 146 V176"/>
+        <path d="M450 82 V146 Q450 160 436 160 H372 Q358 160 358 174 V176"/>
+        <path d="M530 82 V146 Q530 160 544 160 H608 Q622 160 622 174 V176"/>
+        <path d="M580 82 V118 Q580 132 594 132 H845 Q859 132 859 146 V176"/>
+      </g>
+      <g>
+        <rect x="18" y="176" width="206" height="132" rx="13" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="38" y="206" class="dgs">TO THE SELLER</text>
+        <foreignObject x="38" y="218" width="168" height="84"><div xmlns="http://www.w3.org/1999/xhtml" class="dgfo">An open wound to clear in the first five minutes, before the maintenance manager raises it.</div></foreignObject>
+      </g>
+      <g>
+        <rect x="255" y="176" width="206" height="132" rx="13" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="275" y="206" class="dgs">TO PROCUREMENT</text>
+        <foreignObject x="275" y="218" width="168" height="84"><div xmlns="http://www.w3.org/1999/xhtml" class="dgfo">Evidence for a penalty clause in the next contract.</div></foreignObject>
+      </g>
+      <g>
+        <rect x="519" y="176" width="206" height="132" rx="13" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="539" y="206" class="dgs">TO THE PLANT</text>
+        <foreignObject x="539" y="218" width="168" height="84"><div xmlns="http://www.w3.org/1999/xhtml" class="dgfo">Eleven days of thinner stock, and a reason to hold more buffer.</div></foreignObject>
+      </g>
+      <g>
+        <rect x="756" y="176" width="206" height="132" rx="13" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="776" y="206" class="dgs">TO FINANCE</text>
+        <foreignObject x="776" y="218" width="168" height="84"><div xmlns="http://www.w3.org/1999/xhtml" class="dgfo">Working capital tied up in buffer stock. The dead capital the VP described.</div></foreignObject>
+      </g>
+    </svg>
+  </div>
+  <div class="cols">
+    <div class="card"><h4>What the ontology holds that a CRM does not</h4><div class="in" style="font-size:13.5px">
+      <p style="margin-bottom:8px"><b>Teams, not contacts.</b> Procurement, operations, quality, finance and legal, with reporting lines and stance over time.</p>
+      <p style="margin-bottom:8px"><b>Constraints as objects.</b> "Quality sign-off by 18 January" is an entity with an owner, a date and a link to the account's own deadline.</p>
+      <p style="margin-bottom:8px"><b>Objections with counters.</b> Per-unit price, raised three times, sourced to a finance mandate, answered by total cost of consumption. The count matters: she said twice and corrected herself, and the object holds the corrected number.</p>
+      <p style="margin:0"><b>Perspective.</b> The same account, read through the lens of the role that is asking.</p>
+    </div></div>
+  </div>
+
+  <h3 class="sub">Review log</h3>
+  <p class="prose">Seven builds, one question asked of each: would a working salesperson want this, or only a person marking a design exercise. Twenty-six things failed. Eight came out of reading the build; the eighteen after them came out of clicking through it, which is the only way most of them could have been caught. This is the second convergence, and the reasoning is the point, so every line opens.</p>
+
+  <div class="ba">
+    <figure><a href="shots/00-v1.jpg" target="_blank" rel="noopener"><img src="shots/00-v1.jpg" alt="The first build" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>The first build, 20:40</b>A report card, a score, a list of people, a list of signals. Everything was a list, every claim was an assertion, and the two journeys did not touch each other.</figcaption></figure>
+    <figure><a href="shots/01-week.jpg" target="_blank" rel="noopener"><img src="shots/01-week.jpg" alt="The seventh build" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>The seventh build, 05:40</b>The same account, nine hours and twenty-six changes later. What changed is not polish: the list became a map, the assertion became a button, and the two journeys became one loop.</figcaption></figure>
+  </div>
+
+  <div class="rvtop">
+    <div class="rvchart" id="rvchart"></div>
+    <div class="rvkey" id="rvkey"></div>
+  </div>
+  <div class="rvbar">
+    <span class="lab">Theme</span><span id="rvchips"></span>
+    <button class="rvall" id="rvall">Open all</button>
+  </div>
+  <div class="ins rv" id="rvlist">
+    <div class="i" data-v="v2" data-th="shape"><span class="n">1</span>
+      <h4>"Buying committee" was the wrong word and a list was the wrong shape</h4>
+      <p>These are people inside a client's own hierarchy who have a say. They are not a committee that convenes, and a list hides the only thing that matters, which is who reports to whom and who is actually on the critical path. It is now a <b>decision map</b>: the client's hierarchy drawn out, box width for influence, colour for stance, a dashed box for anything unverified, and a red dot on anyone you have no route to.</p>
+      <div class="because"><b>Rule taken from it:</b> where data has structure, draw the structure. A list is what you fall back to, not what you start from. The list view is still one tap away, because some people scan faster that way.</div>
+    </div>
+    <div class="i" data-v="v2" data-th="shape"><span class="n">2</span>
+      <h4>Visualise by default, without turning into every other CRM</h4>
+      <p>Feature bloat is the most common complaint about CRMs, so "add a chart" is not free. The test used here: a visualisation earns its place when the shape carries meaning that prose cannot. Hierarchy, dates moving, and a score going up all pass. A pie chart of deal stages does not.</p>
+      <div class="because"><b>Applied:</b> the decision map, the relationship timeline, the deal clock, the stage bar and the before-and-after score bars are all pictures. Everything else stayed as text, and there is exactly one view toggle in the whole product.</div>
+    </div>
+    <div class="i" data-v="v2" data-th="scope"><span class="n">3</span>
+      <h4>Recording the meeting: yes, as an input, never as the product</h4>
+      <p>The prototype now shows a recording attached with consent logged, transcribed before she reaches the car park. It does not replace the ninety seconds, and that is the design position rather than a compromise.</p>
+      <div class="because"><b>Why not just the recording:</b> see the risks below.</div>
+    </div>
+    <div class="i" data-v="v2" data-th="trust"><span class="n">4</span>
+      <h4>Preset answers were a trap</h4>
+      <p>Three chips assume the system already knows the shape of the answer, which contradicts the reason for asking. Every question now carries a <b>Something else</b> option that opens free text or dictation, and the free answer is kept verbatim rather than squeezed into a category.</p>
+      <div class="because"><b>Side benefit:</b> the free answers are the training data for the next version of the question set.</div>
+    </div>
+    <div class="i" data-v="v2" data-th="shape"><span class="n">5</span>
+      <h4>Fourteen text rows became six pictures, and approve became four verbs</h4>
+      <p>A wall of diff text is read once and then never again. The changes are now grouped into six cards, each showing its change as a picture: chips for people, a timeline for the dates, paired bars for the score. Each card carries <b>accept, edit and reject</b>, and the footer offers apply, defer to tonight, or apply and flag to a manager.</p>
+      <div class="because"><b>The measure that matters:</b> rejection rate. If it goes to zero, people have stopped reading and the review step is theatre.</div>
+    </div>
+    <div class="i" data-v="v2" data-th="scope"><span class="n">6</span>
+      <h4>Capture stopped at logging, when logging is the least useful part</h4>
+      <p>A concierge does not file your notes, it acts on them. The journey now ends with the summary written and routed to the people who need it, including the internal service desk that has to close the complaint, the two people she now has to meet with a slot already held, and three tasks with dates.</p>
+      <div class="because"><b>From the interview:</b> "draft next actions, summarise meeting, who to talk to, schedule."</div>
+    </div>
+    <div class="i" data-v="v2" data-th="scope"><span class="n">7</span>
+      <h4>The history of the relationship was missing entirely</h4>
+      <p>Every judgement in the one-pager rests on history that was nowhere on screen. There is now a <b>History</b> tab: lifetime value, orders, win rate, and a timeline from the 2019 first order through the 2023 delivery misses that made Menon a blocker, to the complaint that is still open.</p>
+      <div class="because"><b>Why it matters:</b> without it, the report card is an assertion. With it, the seller can see why the number is what it is.</div>
+    </div>
+    <div class="i" data-v="v2" data-th="copy"><span class="n">8</span>
+      <h4>The copy was written for a reviewer, not a seller</h4>
+      <p>"Match between what you sell and what this account needs now" became <b>client–service match</b>. An explainer panel about how industry models differ was deleted, because a seller does not need the concept explained, only the model named. The evidence under each factor was in grey fine print and is now the same weight as the factor itself, because the evidence is the part she will quote in the room.</p>
+      <div class="because"><b>Test used:</b> would this sentence survive on a screen someone reads at 09:40 with a meeting at 11:00.</div>
+    </div>
+    <div class="i" data-v="v3" data-th="trust"><span class="n">9</span>
+      <h4>Citing a source is not the same as showing it</h4>
+      <p>Every factor named its evidence in words, which is where most AI products stop. Words are a claim about a source, not the source. Fourteen records are now registered behind the prototype, and every claim in the product is a button: it opens the original extract, with the system it came from, the table or the slide number, and when it was pulled. The purchase-order rows, the support ticket, the investor slide, the LinkedIn change, the job postings.</p>
+      <div class="because"><b>Why this is a trust feature, not a compliance feature:</b> a seller is about to repeat these numbers to a customer who knows their own plant better than she does. If she cannot see the row the number came from in one tap, she will not say it, and the product has done nothing.</div>
+    </div>
+    <div class="i" data-v="v3" data-th="shape"><span class="n">10</span>
+      <h4>The map and the list were two tabs, which made them two things</h4>
+      <p>They are one thing: the map is the shape, the list is the detail. A tab forces a choice between them and loses the selection on the way across. The map now sits above and the full roster, grouped by team, sits underneath. Clicking anyone in the map scrolls and opens them in the list.</p>
+      <div class="because"><b>General form:</b> an overview and its detail belong on one surface, linked by selection. Tabs are for things you do at different times.</div>
+    </div>
+    <div class="i" data-v="v3" data-th="shape"><span class="n">11</span>
+      <h4>Signal type was a filter, when it should also be on the card</h4>
+      <p>Filtering by evidence type helped the seller who already knows what she is looking for. Scanning is the more common case, and in a scan the type is the first thing that sets the weight of the item: a customer complaint and a job posting do not deserve the same second of attention. The tag now sits on the card itself, colour-coded, and the filter stays.</p>
+      <div class="because"><b>Cheap rule:</b> anything worth filtering by is worth labelling with.</div>
+    </div>
+    <div class="i" data-v="v3" data-th="scope"><span class="n">12</span>
+      <h4>"Everything that has happened between the two companies" describes the easy case only</h4>
+      <p>That phrasing assumes there is a relationship. Most accounts in a sixty-one account book do not have one, and a tab that is empty for a new logo is worse than no tab, because it reads as a system failure. History was rebuilt as three lanes, in this order of value:</p>
+      <p><b>1 · Your history with them.</b> Orders, deliveries, complaints, quotes won and lost, the people who left. The strongest evidence there is, and the lane that is empty for a new account.</p>
+      <p><b>2 · Their own history, without you.</b> Who they buy from now and since when, their published capacity and capex, their regulatory record, leadership changes, how their last tender ran. All of it exists before you ever speak to them.</p>
+      <p><b>3 · Indirect links.</b> The paths that exist through other entities: a buyer who used to work at an account you already serve, a plant in the same cluster you supply, a competitor you have displaced elsewhere, a shared distributor, an alumni or board overlap. This is the lane an ontology can produce and a contact database cannot, because it is a graph query, not a record lookup.</p>
+      <p>So the systemic answer is that History is never empty, it only changes which lane leads. When lane one is empty the pane says so in plain words, states what that means for the read, and leads with lane three. Ashwa Biosciences is built as the worked example: no prior business, two unanswered approaches, three indirect links, one of which is a buyer who signed your contract at a previous employer.</p>
+      <div class="because"><b>The honest part of this:</b> for a genuinely cold account, the absence of history is itself the finding, and the pane says that rather than filling the space with public-record trivia.</div>
+    </div>
+    <div class="i" data-v="v3" data-th="scope"><span class="n">13</span>
+      <h4>One brief for every meeting is one brief for no meeting</h4>
+      <p>A first serious meeting, a renewal, a complaint recovery and a paper-process meeting need different sections. Two changes: the decisive phrase in each paragraph is highlighted, so the brief survives being read in a lift, and the brief names what it was assembled as, with four optional sections the seller can add in a tap, pricing floor, competitor sheet, regulatory note, champion pack.</p>
+      <div class="because"><b>Why tailoring beats templates:</b> a template library asks the seller to classify the meeting before she has it. Adding a section to a brief that is already written costs nothing if she is wrong.</div>
+    </div>
+    <div class="i" data-v="v3" data-th="trust"><span class="n">14</span>
+      <h4>The voice note in the prototype was far too tidy</h4>
+      <p>Real speech into a phone in a car park has fillers, restarts, three tangents and a complaint about the traffic. A demo of clean dictation proves nothing. The transcript now runs ninety-four seconds of genuinely rambling speech, and the distillation shows its working: facts kept and highlighted, fillers greyed out, tangents struck through, and an explicit line saying how many tangents were set aside and what they were.</p>
+      <div class="because"><b>Why show the discard:</b> the moment a seller suspects the system is quietly dropping things she said, she starts repeating herself into it and the ninety seconds becomes five minutes.</div>
+    </div>
+    <div class="i" data-v="v4" data-th="shape"><span class="n">15</span>
+      <h4>The headline on a signal card was the observation, when the observation is the least useful part</h4>
+      <p>Every signal card led with what happened and put what it means underneath in grey. That is how a database thinks: record first, interpretation second. A seller scanning nine signals eleven minutes before a meeting is not looking for records, she is looking for the one sentence she can act on. The cards are inverted: the lead line is now what it means for this deal, in her language, and the observation with its figures and its source sits beneath it as the backing.</p>
+      <p>"Hexford announced a plant 18 km from Chakan" became "Hexford cannot supply locally before Q3 2027, so February is yours to lose." The fact did not go anywhere. It stopped being the headline.</p>
+      <div class="because"><b>The general rule, and the limit on it:</b> lead with the inference and back it with the fact, never the reverse — but only where the inference is defensible, which is why every one of these is still one tap from the record it rests on. An interpretation you cannot trace is worse than a bare fact.</div>
+    </div>
+    <div class="i" data-v="v4" data-th="loop"><span class="n">16</span>
+      <h4>The two journeys were drawn as a line, and they are a circle</h4>
+      <p>Prep and capture were built as journey one and journey two, which made them read as a sequence that ends. They are one loop running six times per deal, and the loop was the whole argument for picking these two stages in the first place — so it had to be visible in the product rather than claimed in a document.</p>
+      <p><b>Capture → next brief.</b> The report card now opens with a <i>Carried from your last meeting</i> band: the February deadline she was told on 2 December, Shetty's move to champion on her word, and the question she asked twice and never got answered. The band cites her own voice note from that day as a source, so an after-meeting output is a first-class, traceable input to the next brief. The one-pager marks carried-over questions <i>Asked 2 Dec · still open</i>, so an unanswered question rolls forward instead of being asked fresh as though it were new.</p>
+      <p><b>Brief → next capture.</b> The three questions after the meeting now carry their provenance: <i>your brief asked this</i>, <i>not in the recording</i>, <i>open since 2 Dec</i>. The system is not interviewing her at random; it is closing the specific gaps this morning's brief could not fill. And capture ends with <i>What your next Meridian brief will open with</i> — the January date replacing the February one, Kavita entering the room with her price question unresolved, and "who signs" dropping off because it was finally answered.</p>
+      <div class="because"><b>Why this is the strongest argument for the ontology:</b> a loop like this cannot run on activity records. It needs facts that persist as objects with a state — a question that is open or answered, a deadline that supersedes another, a person whose stance has a history — so that the next brief can ask the last report what it still owes. That is a data model question, not an interface one. It is also the honest measure of whether this product works: by the fourth meeting the brief should be mostly things the seller herself put in.</div>
+    </div>
+    <div class="i" data-v="v5" data-th="trust"><span class="n">17</span>
+      <h4>A scripted branch is a lie, and a review found two of them</h4>
+      <p>Two failures with the same root. The transcript had the seller say &ldquo;twice, no, three times actually&rdquo; and the extraction still reported twice, because the self-correction had been classified as filler and greyed out with the <i>ums</i>. And the three questions she answered changed nothing at all downstream: the six change cards were a fixed array, so the demo said the same thing whatever she told it.</p>
+      <p><b>On the correction.</b> A self-correction is the highest-signal thing in a rambling sentence, because it is the speaker overriding themselves. It now has its own class in the transcript, is highlighted rather than discarded, and the distillation reports <i>correction heard: three times, not twice; the later number wins</i>. The objection is logged as three.</p>
+      <p><b>On the branching.</b> The three screens after the questions were rebuilt around a single <code>derive()</code> function that takes her three answers and returns every consequence: who Kavita is in the map, whether the close date moves and by how much, what the match score becomes, which tasks appear, who she has to meet, and what the next brief opens with. Nothing on those screens is written twice. Say Kavita is relaying the CFO and she gains her first route to Pillai, and the meeting request goes to Kavita rather than Deshpande. Say you could not tell and Kavita is added unmapped and the question carries into the next brief. Say the January date is unconfirmed and the clock does not move, the model is not retrained, and a task appears to go and confirm it.</p>
+      <div class="because"><b>The rule that came out of it, which is also the fix for the first failure:</b> every number on a screen should be computed from one place, never written twice. The &ldquo;twice&rdquo; bug existed because the transcript and the question card each stated the figure independently. One derivation means the screens cannot disagree with each other, and cannot disagree with what the person actually said.</div>
+    </div>
+    <div class="i" data-v="v5" data-th="shape"><span class="n">18</span>
+      <h4>Nine signals of equal visual weight is nine reads</h4>
+      <p>Even with each card leading with its meaning, a flat list asks the seller to do the grouping herself, eleven minutes before a meeting. The temptation is a chart. A timeline of signals was drawn and thrown away: the dates are not the organising principle here, and a scatter of marks on an axis is a picture of when things happened, not of what they mean together.</p>
+      <p>What the signals actually have in common is what they are evidence <i>about</i>. So they are clustered: <b>the clock</b>, <b>the money</b>, <b>the wound</b>, <b>the room</b> for this account, with a different set for each. Each cluster carries one sentence that already answers it — &ldquo;February is a real deadline, Hexford cannot reach it, and their maintenance is short-handed&rdquo; — and the cards underneath are the evidence for that sentence. Four sentences replace nine cards as the scanning layer, and the evidence is still one glance down.</p>
+      <p>On top of that, the pane says how many are new since her last brief and marks them, which is only possible because the system knows when the last one was. That is the loop again, doing work.</p>
+      <div class="because"><b>The test this passes that a chart would not:</b> the grouping itself is a claim the system is making about the account, and a wrong cluster is visibly wrong. A timeline cannot be wrong, which is another way of saying it was not telling her anything.</div>
+    </div>
+    <div class="i" data-v="v6" data-th="loop"><span class="n">19</span>
+      <h4>The loop was argued for and then not shown closing</h4>
+      <p>The brief carried things forward and the capture said what the next brief would open with, but the seller never saw the account actually change. The capture journey now ends with <i>See the account now</i>, which takes you back to the dashboard.</p>
+      <p>Two things were decided there. First, the updated view is <b>opt-in</b>. Land on the account and a warning banner says <i>you are looking at the 09:42 version of this account; your capture at 12:08 changes five things here, and nothing has been applied to this view yet</i>. One tap applies it, and one tap puts the morning view back. Nobody is ever silently shown a different account than the one they opened, and nobody is trapped in a state they did not ask for.</p>
+      <p>Second, applying it changes everything that depends on it, because it all comes from the same derivation: the score, the rail, the stage gate, the people count, and a <i>changed in the last eight minutes</i> band listing exactly what moved. The band closes with the line that is the whole argument: <b>you did not open this screen to make any of that happen; you spoke for ninety-four seconds in a car park.</b></p>
+      <div class="because"><b>The interface rule:</b> a system that updates itself behind the user is a system the user stops trusting. Show that the newer truth exists, name what it would change, and let them choose the moment.</div>
+    </div>
+    <div class="i" data-v="v6" data-th="scope"><span class="n">20</span>
+      <h4>Every account sits at a different stage, and nothing said how it moves</h4>
+      <p>The stage bar was decoration. Every CRM has one and in every CRM a human drags the deal to the next column, which is why forecasts are fiction: the stage records what the seller hopes rather than what is true.</p>
+      <p>A stage is now a set of <b>exit conditions</b>, and the account is at whatever stage its conditions say. The bar carries a line — <i>three things between here and Proposal</i> — that opens into the conditions, each either met with its evidence or open with the specific next move. For Meridian: need confirmed and sized, technical fit proven, spec owner engaged, open service issue closed, budget authority mapped. Three of those are open, and each one names what would close it.</p>
+      <p>The conditions are industry-specific, like the scoring. Pharma gates on paper: samples qualified, validation pack accepted, change-control pathway agreed, procurement engaged. SaaS gates on usage and security: technical validation, budget, a usage threshold, security review cleared. A SaaS deal with four of twenty-five seats active is not at Proposal however much anyone wants it to be.</p>
+      <div class="because"><b>What this is really for:</b> the seller stops asking &ldquo;what stage is this&rdquo; and starts asking &ldquo;what is it waiting on&rdquo;, which is the only version of the question with an action attached. And the footer says it plainly: nobody drags this account to the next column, the stage is what these conditions say it is.</div>
+    </div>
+    <div class="i" data-v="v6" data-th="copy"><span class="n">21</span>
+      <h4>&ldquo;Model weight nudged&rdquo; meant nothing to anyone outside the model</h4>
+      <p>A card announced that sign-off timing moved from 12 to 14 in the auto-components model. True, and useless: it describes the machine's internals rather than the seller's week.</p>
+      <p>It now says what the change does to her: <i>three accounts reordered tonight</i>. Navrang Castings goes 52 to 58 because it has a qualification window nobody had noticed, and comes above the line on tomorrow's list. Hollowbrook Metals drops 24 to 19 because it was scoring on access she will not get. The weight change is still named, underneath, for anyone who wants it.</p>
+      <div class="because"><b>General form:</b> when a system learns, report the learning in the units of the person's job. Not &ldquo;the weight moved&rdquo; but &ldquo;this account comes above the line tomorrow and that one drops off.&rdquo;</div>
+    </div>
+    <div class="i" data-v="v6" data-th="scope"><span class="n">22</span>
+      <h4>Scheduling a meeting is not the same as being ready for it</h4>
+      <p>The capture journey booked two meetings and three tasks and stopped there, which hands the seller a calendar invitation and the same blank page she started with. Each one now carries a draft, written from what the system already holds.</p>
+      <p>The Iyer meeting gets a three-item agenda, and a line saying <i>do not bring price, she does not buy, she permits</i>. The Kavita message is drafted from the answer that she relays the CFO, from the three-times objection, and from the consumption benchmark. The service-desk note quotes the ticket's own approval record back at it. The proposal gets a four-point outline that leads on consumption and puts price last, framed per forged tonne rather than per litre, because per litre is how the August quote was lost.</p>
+      <p>Every draft ends with a <i>built from</i> line naming its inputs, which is the same traceability rule as everywhere else: the seller can see why it says what it says before she decides whether to send it.</p>
+      <div class="because"><b>Why this is the concierge test:</b> an assistant that books the meeting and leaves you to prepare has moved work around rather than removed it. The draft is the part that was actually hard.</div>
+    </div>
+    <div class="i" data-v="v7" data-th="shape"><span class="n">23</span>
+      <h4>The last thing in the product that should have been a picture</h4>
+      <p>A sweep for remaining walls of text found one real candidate, and the test from decision 2 settled it: a visualisation earns its place when the shape carries meaning prose cannot. History was two columns of dated paragraphs. Dates, two parties and a sentiment is a shape.</p>
+      <p>It is now a timeline with your events above the axis and theirs below, coloured by whether they helped or hurt, with the full list underneath and selection linking the two — the same overview-and-detail pattern as the decision map. What the shape shows that the list could not: nine good orders packed into 2019 to 2021, the damage clustering in one quarter of 2023, and the whole of 2026 crowded with their events and almost none of yours.</p>
+      <p><b>The axis is deliberately broken.</b> Seven years sit in the left 38% and the last twelve months take the rest, with the break drawn and labelled. A single linear axis buried nine of the fourteen events in the right-hand tenth of the chart, which is precise and useless. A broken axis is a lie only when it is hidden.</p>
+      <p>And it is most useful on the account that has no history. For Ashwa the upper lane is simply bare, with one line of text in the empty space: <i>seven years of their life, and you are not in any of it.</i> A list of nothing cannot say that.</p>
+      <div class="because" id="b23"><b>What was left as text, on purpose:</b> the one-pager, because it is a document she prints and reads aloud from, and prose is the right form for an argument. The drafted agendas and messages, for the same reason. The distillation of the voice note, because its job is to show its working, and a chart of what was discarded would be a chart of nothing. And the stage conditions, because five binary checks with a next move each is already the clearest shape there is. The stage <i>bar</i> now fills by conditions met rather than by stage, which is the one picture that layer needed.</div>
+    </div>
+
+    <div class="i" data-v="v8" data-th="scope"><span class="n">24</span>
+      <h4>A file was being treated as storage, not as an input</h4>
+      <p>The capture journey took her voice and the recording and nothing else, which quietly assumed that everything a seller carries out of a meeting is audible. It is not. She has a photo of the whiteboard, a spec the buyer emailed mid-meeting, and a photo of a card from the person who was not on the attendee list.</p>
+      <p>Three attachments now sit beside the voice note, and each one states <b>what was read out of it</b> and what that changed: the whiteboard photo confirms 1,200 L a month in their own handwriting, where the brief had an estimate off their 2024 filing; the spec is rev C, which supersedes the rev A the Pune qualification was run against, so the proposal has to cite rev C or procurement bounces it; the card gives Kavita's real title, Deputy Manager &mdash; Costing, which reports to Finance and explains why she was asking about price and Deshpande was not answering.</p>
+      <p>Setting an attachment aside takes its facts with it, visibly. Set the whiteboard photo aside and the volume on the next screen reverts to an estimate and the spreadsheet row says <i>est. 1,200</i>. That is the test the design has to pass: if the system cannot say what a document changed, it has not read it.</p>
+      <div class="because"><b>Why it matters beyond the feature:</b> every CRM lets you attach a file, and the file then sits there as a file. An attachment that produces no facts is a file nobody opens twice. Storage is not memory.</div>
+    </div>
+
+    <div class="i" data-v="v8" data-th="safety"><span class="n">25</span>
+      <h4>Everything the product produced had nowhere to go</h4>
+      <p>Capture ended with a summary and four internal recipients. But a meeting produces outbound work &mdash; minutes to the customer, a pack for the person who was not there, a note to the service desk &mdash; and this is exactly where an assistant can do real damage. The step is now three groups, in increasing order of risk.</p>
+      <p><b>Inside Vantor:</b> the summary, to the four people whose work changes. <b>Out to Meridian:</b> six lines of minutes she reads before they go, and a qualification pack for Dr. Iyer that is locked until Thursday is actually in the diary, because a cold attachment to someone who has not met you is worse than silence. <b>And a row that never moves:</b> the fifty-eight-minute recording and its transcript stay inside Vantor. Deshpande consented to being recorded, not to the file travelling. The system never offers to send it, and what goes out is written rather than extracted.</p>
+      <div class="because"><b>What was rejected:</b> <i>Share</i> as a generic verb. The moment sending is one undifferentiated action, the recording of a commercial negotiation sits one tap away from a customer's inbox. Separating internal, external and never is the whole safety argument, and it costs one extra heading.</div>
+    </div>
+
+    <div class="i" data-v="v8" data-th="safety"><span class="n">26</span>
+      <h4>The spreadsheet every salesperson keeps is not a problem to be solved</h4>
+      <p>The VP interview said sellers keep their own sheets. The reflex in this industry is to treat that as an adoption failure and try to stamp it out, which is how you get a seller who updates neither system. The position taken here is the opposite: the sheet is a system she has kept by hand for three years and knows better than any CRM she has been given. Feed it.</p>
+      <p>A third group on the distribution step writes one row to <i>Chakan volumes.xlsx</i>: date, line, volume, price asked, stage, and the row is shown before it is written. She named those five columns once, in August, and it has run on every Meridian meeting since without her opening Ontuit to do it.</p>
+      <div class="because"><b>The constraint that makes it safe:</b> five columns, never a sixth. It never adds a column, reorders one, or reads the rest of the file. An assistant that improves your spreadsheet for you is an assistant you stop trusting with it &mdash; the same rule as decision 19, applied to a file instead of a screen.</div>
+    </div>
+  </div>
+
+  <h4 class="sub">The recording question, in full</h4>
+  <p class="prose">Recording the meeting is the most tempting feature in this space and the one most likely to cause damage. The position taken here is that it is an input to the capture journey, switched on per meeting with consent captured in the room, and that the ninety seconds of speech stay regardless.</p>
+  <div class="cols">
+    <div class="card"><h4>What recording genuinely gives you</h4><div class="in" style="font-size:13.5px;color:var(--ink-2)">
+      Names spelled correctly · exact dates and figures · who said what, so stance is evidenced rather than remembered · quotes for the proposal · a second pass when the seller's memory is wrong · nothing for the seller to do
+    </div></div>
+    <div class="card"><h4>What it costs, and why it cannot stand alone</h4><div class="in" style="font-size:13.5px;color:var(--ink-2)">
+      <b>Consent is not a checkbox.</b> Under India's DPDP Act and the equivalents elsewhere, recording identifiable people needs a lawful basis and notice. In practice you need every person in the room to agree, including the one who arrives late.<br><br>
+      <b>The room changes when it is recorded.</b> The things worth capturing, the aside about internal politics, the admission that a deadline is slipping, are the first things to stop being said.<br><br>
+      <b>Many plants ban it outright.</b> Phones are frequently prohibited on a shop floor, which is exactly where these meetings happen.<br><br>
+      <b>It is discoverable.</b> A recording of a commercial negotiation can be produced in a dispute, and legal teams on both sides know it.<br><br>
+      <b>Audio from a plant is poor.</b> Four accents, machinery, and a speakerphone.<br><br>
+      <b>And the design reason.</b> A transcript holds what was said. It does not hold what the seller judged: that Shetty is genuinely with you, that Menon's silence was softening rather than agreement. That judgement is the highest-value data in the whole system and only one person has it, for about ten minutes.
+    </div></div>
+  </div>
+  <p class="prose" style="margin-top:14px">So the recording does the transcription work, and the seller does the interpretation work, and the three questions sit exactly where those two disagree or fall short. If recording is refused or impossible, the journey is unchanged except that the system asks one or two more questions.</p>
+
+</div>
+</section>
+
+<!-- ============================== DELIVER ============================== -->
+<section id="deliver">
+<div class="wrap">
+  <div class="shead">
+    <span class="mk">4 · DELIVER</span>
+    <div>
+      <h2>What was built, what is simulated, what to test</h2>
+      <p>A clickable prototype of both journeys on one seeded deal, plus the honest account of its limits.</p>
+    </div>
+  </div>
+
+  <p><a class="bigbtn" href="https://claude.ai/artifact/BbnHF5jNmhcGQ9h2sk7HsT">Open the Ontuit prototype
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg></a></p>
+
+  <p>There is also a <a href="https://claude.ai/artifact/QTF87YJnhjnxBEoaiemiKE">presentation deck</a> &mdash; twenty slides that carry the argument of this document for anyone watching rather than reading.</p>
+
+  <p>And a <a href="https://claude.ai/artifact/5wkJicd3XjQEvwZATfFFTM">guided walkthrough</a> &mdash; the same prototype with a twenty-six step tour that drives itself and says, at every screen, why it is built that way and what was rejected to get there.</p>
+
+  <h3 class="sub">The screens</h3>
+  <p class="prose">Thirteen of them, in the order the video walks through. Click any one for the full-size image.</p>
+  <div class="gal">
+    <figure class="shot"><a href="shots/01-week.jpg" target="_blank" rel="noopener">
+      <img src="shots/01-week.jpg" alt="Monday, 09:42" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>Monday, 09:42</b>Not a pipeline and not a search box. Four imperatives for today, then sixty-one accounts ranked overnight with fifty-eight of them under a line that says <b>not worth this week</b>. The cut line is the product.</figcaption></figure>
+    <figure class="shot"><a href="shots/02-gate.jpg" target="_blank" rel="noopener">
+      <img src="shots/02-gate.jpg" alt="A stage is a set of exit conditions" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>A stage is a set of exit conditions</b>Nobody drags this account anywhere. Three things stand between here and Proposal, each naming the move that would clear it. The conditions are industry-specific: pharma gates on paper, SaaS gates on usage.</figcaption></figure>
+    <figure class="shot"><a href="shots/03-source.jpg" target="_blank" rel="noopener">
+      <img src="shots/03-source.jpg" alt="Every claim is a button" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>Every claim is a button</b>Not a citation &mdash; the record. This is the purchase-order extract out of SAP behind &ldquo;reorder cycle slipped from 45 days to 68&rdquo;, with the vendor code and when it was pulled. Fourteen such records sit behind the prototype.</figcaption></figure>
+    <figure class="shot"><a href="shots/04-map.jpg" target="_blank" rel="noopener">
+      <img src="shots/04-map.jpg" alt="The decision map" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>The decision map</b>The client's own hierarchy, not a contact list. Box width is influence, colour is stance, the dashed box is unverified, and a red dot means no route. The CFO signs this deal and has a red dot: the most important fact on the screen, visible in half a second.</figcaption></figure>
+    <figure class="shot"><a href="shots/05-signals.jpg" target="_blank" rel="noopener">
+      <img src="shots/05-signals.jpg" alt="Signals, clustered by what they are evidence about" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>Signals, clustered by what they are evidence about</b>Four sentences instead of nine cards. Each card leads with what the signal <i>means</i> &mdash; &ldquo;February is yours to lose&rdquo; &mdash; and carries the observation and its source underneath.</figcaption></figure>
+    <figure class="shot"><a href="shots/06-history.jpg" target="_blank" rel="noopener">
+      <img src="shots/06-history.jpg" alt="History as a timeline, with a broken axis" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>History as a timeline, with a broken axis</b>Your events above the line, theirs below, coloured by whether they helped or hurt. Seven years in the left 38%, the last twelve months in the rest, with the break drawn and labelled.</figcaption></figure>
+    <figure class="shot"><a href="shots/08-ashwa.jpg" target="_blank" rel="noopener">
+      <img src="shots/08-ashwa.jpg" alt="The same timeline on a cold account" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>The same timeline on a cold account</b>The upper lane is simply bare, with one line in the empty space. A list of nothing cannot say that. The indirect links underneath are what stands in for history, and they are a graph query a contact database cannot answer.</figcaption></figure>
+    <figure class="shot"><a href="shots/07-onepager.jpg" target="_blank" rel="noopener">
+      <img src="shots/07-onepager.jpg" alt="The one-pager" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>The one-pager</b>The decisive phrase in each paragraph highlighted so it survives being read in a lift. Two of the five questions are tagged <i>asked 2 Dec, still open</i>, because an unanswered question rolls forward rather than being asked fresh.</figcaption></figure>
+    <figure class="shot"><a href="shots/09-transcript.jpg" target="_blank" rel="noopener">
+      <img src="shots/09-transcript.jpg" alt="Ninety-four seconds, with the mess left in" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>Ninety-four seconds, with the mess left in</b>Fillers greyed, tangents struck through, facts kept and highlighted &mdash; and the self-correction in amber, where she says &ldquo;twice&rdquo; and overrides herself to &ldquo;three times&rdquo;. The distillation shows what it discarded.</figcaption></figure>
+    <figure class="shot"><a href="shots/10-files.jpg" target="_blank" rel="noopener">
+      <img src="shots/10-files.jpg" alt="Three files, read rather than filed" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>Three files, read rather than filed</b>A whiteboard photo, the spec emailed mid-meeting, a photo of a card. Each states what was read out of it and what that changed. Set one aside and the facts it produced go with it.</figcaption></figure>
+    <figure class="shot"><a href="shots/11-changes.jpg" target="_blank" rel="noopener">
+      <img src="shots/11-changes.jpg" alt="Six changes, each a picture" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>Six changes, each a picture</b>Accept, edit or reject on every card, with defer and flag-to-manager underneath. Everything here is computed from her three answers by one function, so answering differently changes all of it.</figcaption></figure>
+    <figure class="shot"><a href="shots/12-wheregoes.jpg" target="_blank" rel="noopener">
+      <img src="shots/12-wheregoes.jpg" alt="Where it all goes" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>Where it all goes</b>Inside Vantor, out to the customer, and into her own spreadsheet. The recording and its transcript have no send button at all: consent was for capture, not circulation.</figcaption></figure>
+    <figure class="shot"><a href="shots/13-updated.jpg" target="_blank" rel="noopener">
+      <img src="shots/13-updated.jpg" alt="The loop closing" loading="lazy" width="1440" height="900"></a>
+      <figcaption><b>The loop closing</b>The dashboard she read at 09:42, now carrying what she said at 12:08 &mdash; behind an opt-in banner, reversible both ways. She did not open this screen to make any of it happen.</figcaption></figure>
+  </div>
+
+  <h3 class="sub">What the prototype shows</h3>
+  <div class="ship">
+    <div class="card"><h4>Journey one · before the meeting</h4><div class="in" style="font-size:13.5px;color:var(--ink-2)">
+      Today's imperatives, then sixty-one leads ranked to three worth the week. A stage bar that opens into the conditions standing between here and Proposal. A report card carrying what the last meeting put there, industry-specific factors, and the single biggest lever — every claim on it opening the record it rests on. A decision map of the client's own hierarchy with the roster underneath. Signals clustered by what they are evidence about, with what is new since the last brief. History as a timeline, your events above the axis and theirs below, including the cold account where the upper lane is bare. A one-pager with the decisive phrase highlighted and four sections she can add in a tap.
+    </div></div>
+    <div class="card"><h4>Journey two · after the meeting</h4><div class="in" style="font-size:13.5px;color:var(--ink-2)">
+      A phone, four minutes after the meeting ends. The recording is transcribed and consented; her ninety seconds add the read of the room. Three inferred-gap questions, each saying where it came from, answerable by tap or in her own words. Six visual change cards that are computed from those answers, each with accept, edit and reject. Then the concierge part: the summary routed, two meetings with their agendas drafted, three tasks with their notes drafted, and the account itself updating when she says so.
+    </div></div>
+    <div class="card"><h4>The industry requirement</h4><div class="in" style="font-size:13.5px;color:var(--ink-2)">
+      Three industry models, each with its own factors and weights. Auto components scores capacity cycle and qualification lead time. Pharma scores regulatory pipeline and change-control burden. SaaS scores hiring velocity and security review burden. Select accounts in different industries in the rail to watch the whole scorecard change.
+    </div></div>
+  </div>
+
+  <h3 class="sub">Honest about the prototype</h3>
+  <div class="honest">
+    <div class="hr"><b class="real">Real</b><span>Every interaction, state and transition. The journeys are clickable end to end, including the diff, the questions and the industry switch.</span></div>
+    <div class="hr"><b class="seed">Seeded</b><span>One deal's worth of data, written to be plausible for an Indian auto-components supplier. The companies and people are fictional.</span></div>
+    <div class="hr"><b class="seed">Simulated</b><span>Speech to text is a scripted transcript, and the extraction behind it is authored rather than computed. The stage gates are authored conditions, not inferred ones. Everything downstream of the three questions is genuinely computed from the answers — the map, the clock, the score, the tasks and the next brief all come from one derivation, so you can answer differently and watch them change.</span></div>
+    <div class="hr"><b class="out">Not built</b><span>Any real integration, authentication, multi-user state, the paper-process direction, and the manager view that was deliberately rejected.</span></div>
+  </div>
+
+  <h3 class="sub">How it would be judged in the field</h3>
+  <div class="card scroller">
+    <table class="metrics">
+      <thead><tr><th>Question</th><th>Measure</th><th>Target in a 90-day pilot</th></tr></thead>
+      <tbody>
+        <tr><td>Does capture actually happen?</td><td>Share of meetings logged within 30 minutes</td><td>Above 70%, against a baseline of roughly a quarter logged the same day</td></tr>
+        <tr><td>Is the brief trusted?</td><td>Briefs opened per meeting, and share where the questions were used</td><td>Opened before 80% of meetings</td></tr>
+        <tr><td>Is the committee model earning its keep?</td><td>Stakeholders known per deal, and share of deals with the signer mapped</td><td>From about four to eight, with the signer mapped in 90%</td></tr>
+        <tr><td>Is the score honest?</td><td>Win rate of accounts above the attention line against those below</td><td>At least a threefold gap, and the gap widening as weights tune</td></tr>
+        <tr><td>Does the stage mean anything?</td><td>Share of stage changes with no exit condition closing</td><td>Near zero. Any other number means people are moving deals by hand again</td></tr>
+          <tr><td>Does the diff get read?</td><td>Rejection rate on proposed changes</td><td>Between 5% and 20%. Zero means nobody reads it</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="sub">What I would test first, with more than a day</h3>
+  <div class="cols3">
+    <div class="card"><h4>The three questions</h4><div class="in" style="font-size:13px;color:var(--ink-2)">Whether the system can genuinely pick the three things it cannot infer. Get this wrong and the whole journey becomes a quiz. Test by asking five sellers to answer and rate the questions after real meetings.</div></div>
+    <div class="card"><h4>Diff length</h4><div class="in" style="font-size:13px;color:var(--ink-2)">Fourteen edits grouped into six cards may still be past what anyone reads. Test three, six and ten cards, and measure the rejection rate. If rejections fall to zero as the list grows, trust has been replaced by habit.</div></div>
+    <div class="card"><h4>Score defensibility</h4><div class="in" style="font-size:13px;color:var(--ink-2)">Whether a seller will argue with a customer using a number the model produced. Show the report card to sellers and ask what they would cut from it before showing it to a manager.</div></div>
+  </div>
+
+  <h3 class="sub">Known weaknesses</h3>
+  <p class="prose">Entity resolution across ERP, service desk and public sources is the hardest unglamorous part and the prototype assumes it works. The learning loop could reinforce its own suggestions, since a seller who follows the model's advice generates evidence that the advice was right. The capture journey depends on a calendar being accurate, which it often is not. And the whole design assumes a seller who will talk to a phone, which some will refuse.</p>
+</div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Designed for the TenE8 task in a 24-hour window. Artifacts: this process document, the clickable prototype, the two journey maps, the service blueprint, the hundred-idea log and the research source list.
+    Companies, people and figures in the prototype are fictional and written for the demonstration.
+  </div>
+</footer>
+
+<script>
+const STAGES = [
+  ["Territory &amp; ICP planning","stage 1 · not built, informs the rail"],
+  ["Prospecting","stage 2 · not built, crowded market"],
+  ["Pre-meeting research","stage 3 · built as journey one"],
+  ["In the meeting","stage 4 · deliberately left alone"],
+  ["Post-meeting capture","stage 5 · built as journey two"],
+  ["Committee &amp; multithreading","stage 6 · built as the spine of both"],
+  ["Proposal &amp; negotiation","stage 7 · parked"],
+  ["Paper process &amp; close","stage 8 · parked"],
+  ["The system itself","how the thing behaves, not a stage"]
+];
+
+/* 100 ideas. s = stage index, v = verdict, r = reason when killed. */
+const IDEAS = [
+ [0,"Score the whole territory nightly and show only the accounts worth this week","kept"],
+ [0,"An ICP learned from won deals instead of written on a slide","parked"],
+ [0,"Cluster won accounts and name the unworked segment that most resembles them","parked"],
+ [0,"Territory map overlaid with competitor plant locations and their supply radius","parked"],
+ [0,"Dead capital alert: accounts whose stock is building and who will not reorder","parked"],
+ [0,"Budget allocator: given this quarter's entertainment budget, which four dinners","parked"],
+ [0,"Rank accounts by cost to win rather than by deal size","parked"],
+ [0,"Simulate the quarter: which three of sixty-one can actually close, with dates","kept"],
+ [0,"Detect share loss inside an existing account before they mention it","parked"],
+ [0,"A separate scoring model per industry, learned separately","kept"],
+ [1,"Alumni graph: surface every buyer who knew you at a previous employer","kept"],
+ [1,"Trigger feed from filings, capex announcements and job posts, joined to accounts","kept"],
+ [1,"A cold-call brief of three lines, readable while the phone is ringing","parked"],
+ [1,"Reply-likelihood estimate before the email is sent","killed","Optimises the wrong stage, and sellers game it rather than learn from it."],
+ [1,"Warm-path finder: the shortest introduction route through your own company","kept"],
+ [1,"Competitor-loss watchlist: accounts that chose a rival and may be unhappy","parked"],
+ [1,"Speak a business card into a contact with research already attached","parked"],
+ [1,"Conference mode: who from your accounts is attending, and where they will be","parked"],
+ [1,"Inbound inquiry triage that writes the first qualifying question for you","parked"],
+ [1,"Dormant account resurrection, ranked by what has changed since you last spoke","parked"],
+ [2,"A one-pager generated from internal and external sources, not from a template","kept"],
+ [2,"Frame the whole brief as what they know against what you know that they do not","kept"],
+ [2,"Benchmark their consumption against comparable accounts you already serve","kept"],
+ [2,"Generate the five questions from the gaps in the account's own ontology","kept"],
+ [2,"Committee map with reporting lines, stance and your path to each person","kept"],
+ [2,"A qualification clock counted backwards from the customer's own deadline","kept"],
+ [2,"Open-wound list: unresolved tickets and complaints, before they raise them","kept"],
+ [2,"Loss replay: why you lost here last time, in one line","kept"],
+ [2,"Regulatory and legal nuance for this account's industry and state","parked"],
+ [2,"The brief read aloud in ninety seconds on the drive in","parked"],
+ [2,"Demo focus recommendation: which two things to show this particular room","kept"],
+ [2,"A pre-read the customer can circulate internally before the meeting","parked"],
+ [2,"Room sheet: who is attending against who actually decides","kept"],
+ [2,"Pricing floor and give-get ladder prepared before negotiation begins","parked"],
+ [2,"Confidence flags marking which parts of the brief are inference, not fact","kept"],
+ [3,"Live transcription during the meeting with an objection counter","killed","Consent friction in the room, and the post-meeting path captures most of the value."],
+ [3,"A silent prompt when someone speaks who is not in the committee map","killed","Splits the seller's attention at the exact moment presence matters most."],
+ [3,"Photograph the whiteboard and have it become structured notes","parked"],
+ [3,"Real-time commitment catcher: \"they said the nineteenth\" becomes a deadline","parked"],
+ [3,"An earpiece coaching the seller mid-sentence","killed","Dishonest to the room, and it makes the seller worse at listening."],
+ [3,"Consent-first recording with an indicator the customer can see","parked"],
+ [3,"A nudge when the seller has talked for more than sixty per cent of the call","killed","Coaching, which is a different product with a different buyer."],
+ [3,"Pin the moment: one tap when something important is said","parked"],
+ [3,"Translate a technical answer into procurement language on the spot","parked"],
+ [3,"Detect a newly spoken name and queue it for confirmation afterwards","kept"],
+ [4,"Ninety seconds of speech in place of a form","kept"],
+ [4,"The system asks only what it cannot infer: three questions, one tap each","kept"],
+ [4,"Show the write-back as a diff before anything is committed","kept"],
+ [4,"Create contacts from names spoken and place them in the right team","kept"],
+ [4,"Flag existing records that the seller's account of the meeting contradicts","kept"],
+ [4,"Infer the stage from evidence instead of offering a dropdown","kept"],
+ [4,"Recalculate the close date from the constraint the customer named","kept"],
+ [4,"Log objections with their source and a counter-position attached","kept"],
+ [4,"Draft the next actions with owners and dates","kept"],
+ [4,"Draft the follow-up email and the calendar hold from the conversation","kept"],
+ [4,"Update the report card and explain the change in one line","kept"],
+ [4,"Nudge the industry model's weights from what this meeting revealed","kept"],
+ [4,"Capture that works with no signal in a plant and syncs later","parked"],
+ [4,"Rate the seller's own account of the meeting and say what was missing","killed","Reads as surveillance of the seller, which is the disease this design is treating."],
+ [4,"A sceptical second pass: what a hard manager would ask about this meeting","parked"],
+ [5,"Model the buying committee as a first-class object, not a contact list","kept"],
+ [5,"Track stance over time with the evidence behind every change","kept"],
+ [5,"Blind spot alarm for the person who signs and whom you have never met","kept"],
+ [5,"Name the critical path, which is usually quality or legal rather than procurement","kept"],
+ [5,"An enablement pack written for the champion's internal argument, not yours","parked"],
+ [5,"Conflict detector for two stakeholders who want opposite things","parked"],
+ [5,"Succession watch: a stakeholder leaves and the deal risk is recalculated","parked"],
+ [5,"A multithreading plan: who on your side should meet whom on theirs","parked"],
+ [5,"Committee coverage as a scored factor in the report card","kept"],
+ [5,"Read the same account through four role lenses: sales, procurement, quality, finance","kept"],
+ [6,"Assemble the proposal from the objections actually raised in the meetings","parked"],
+ [6,"Build a total-cost model from the customer's own consumption data","kept"],
+ [6,"Show the margin impact of a discount before it is offered","parked"],
+ [6,"Give-get tracker: what you conceded, and what you got for it","parked"],
+ [6,"A counter-sheet for the specific competitor in this deal","parked"],
+ [6,"Map the approval route before you need it","kept"],
+ [6,"Track which stakeholder opened the proposal and for how long","killed","Surveillance of the buyer. It poisons the trust the rest of the product depends on."],
+ [6,"Version diff when procurement sends the terms back","parked"],
+ [6,"Predict the slip and name the single reason for it","parked"],
+ [6,"Recommend walking away when the deal is no longer worth the hours","parked"],
+ [7,"Pre-fill security and compliance questionnaires from your own answer library","parked"],
+ [7,"Legal redline triage: which three clauses actually matter here","parked"],
+ [7,"Fill the customer's procurement portal forms from the account record","parked"],
+ [7,"Pre-fill the validation or qualification pack in the customer's own protocol","parked"],
+ [7,"Signature chain tracker that names who is currently sitting on it","parked"],
+ [7,"Check the contract and invoice terms against what was actually promised","parked"],
+ [7,"Write the handover brief for delivery and service straight from the deal","parked"],
+ [7,"A promise ledger, visible to whoever has to keep the promises","parked"],
+ [7,"Auto-chase procurement on the seller's behalf","killed","Relationship damage is irreversible and the time saved is minutes."],
+ [7,"Predict the paper-process duration from this customer's own history","parked"],
+ [8,"Every field shows its source and its confidence","kept"],
+ [8,"Nothing is ever written without the seller confirming the diff","kept"],
+ [8,"The ontology is the product: entities, relationships, and meaning per role","kept"],
+ [8,"Publish the model's accuracy back to the team every month","parked"],
+ [8,"A manager view that never asks the seller for an update","killed","Any manager surface pulls the product back towards reporting, which insight one rejects."],
+ [8,"Assemble the forecast from evidence rather than from seller optimism","parked"],
+ [8,"Maintain industry models separately and compare them openly","kept"],
+ [8,"Explain-why on every score, down to the source document","kept"],
+ [8,"Deliberate forgetting: signals decay unless something re-confirms them","parked"],
+ [8,"Let the seller disagree with the model, and treat the disagreement as training data","parked"]
+];
+
+let filter = "all";
+function renderIdeas(){
+  const el = document.getElementById("ideas");
+  let html = "", n = 0;
+  STAGES.forEach((st,si)=>{
+    const rows = IDEAS.map((it,i)=>[it,i]).filter(([it])=>it[0]===si && (filter==="all"||it[2]===filter));
+    if(!rows.length) return;
+    html += `<div class="stagehead"><h5>${st[0]}</h5><span>${st[1]}</span><i></i><span>${rows.length}</span></div>`;
+    rows.forEach(([it,i])=>{
+      n++;
+      html += `<div class="idea ${it[2]}">
+        <span class="ix">${String(i+1).padStart(3,"0")}</span>
+        <span class="it">${it[1]}</span>
+        <span class="is ${it[2]}">${it[2]==="kept"?"built":it[2]}</span>
+        ${it[3]?`<span class="ir">Killed: ${it[3]}</span>`:""}
+      </div>`;
+    });
+  });
+  el.innerHTML = html;
+  const k = IDEAS.filter(i=>i[2]==="kept").length,
+        p = IDEAS.filter(i=>i[2]==="parked").length,
+        x = IDEAS.filter(i=>i[2]==="killed").length;
+  document.getElementById("icount").textContent =
+    `${n} showing · ${k} built, ${p} parked, ${x} killed with a reason`;
+}
+document.getElementById("ibar").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-f]"); if(!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll("#ibar button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+  renderIdeas();
+});
+renderIdeas();
+
+/* ===================== the hundred, as a matrix ===================== */
+(function(){
+  const host = document.getElementById("imx");
+  if(!host) return;
+  const PICK = {2:1, 4:1, 5:1};   /* stages built, by index */
+  let html = "";
+  STAGES.forEach((st,si)=>{
+    const rows = IDEAS.map((it,i)=>[it,i]).filter(([it])=>it[0]===si);
+    html += `<span class="sl${PICK[si]?" pick":""}"><b>${st[0]}</b>${st[1]}</span>
+      <span class="sq">${rows.map(([it,i])=>
+        `<b class="${it[2]}" data-i="${i}" role="button" tabindex="0" aria-label="Idea ${i+1}"></b>`).join("")}</span>`;
+  });
+  host.innerHTML = html;
+  const cap = document.getElementById("imxcap");
+  const VN = {kept:"Built", parked:"Parked", killed:"Killed"};
+  host.addEventListener("click", e=>{
+    const b = e.target.closest("b[data-i]"); if(!b) return;
+    host.querySelectorAll("b.on").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    const it = IDEAS[+b.dataset.i];
+    cap.innerHTML = `<b>${String(+b.dataset.i+1).padStart(3,"0")}</b> &middot; ${it[1]} &mdash; <b>${VN[it[2]]}</b>`
+      + (it[3] ? ` <span class="no">${it[3]}</span>` : "");
+  });
+
+  const tog = document.getElementById("itoggle"), bar = document.getElementById("ibar"),
+        list = document.getElementById("ideas");
+  tog.addEventListener("click", ()=>{
+    const open = bar.hidden;
+    bar.hidden = list.hidden = !open;
+    tog.setAttribute("aria-expanded", String(open));
+    tog.textContent = open ? "Hide the list" : "Read all 100, one by one";
+  });
+
+  /* self-check: every idea must land in exactly one square */
+  const sq = host.querySelectorAll("b[data-i]").length;
+  if(sq !== IDEAS.length) console.error("idea matrix: " + sq + " squares for " + IDEAS.length + " ideas");
+})();
+
+/* ===================== review log ===================== */
+(function(){
+  const list = document.getElementById("rvlist");
+  if(!list) return;
+  const THN = {shape:"Shape", scope:"Scope", trust:"Trust", copy:"Copy", loop:"The loop", safety:"Safety"};
+  const VERN = {v2:"second build", v3:"third", v4:"fourth", v5:"fifth", v6:"sixth", v7:"seventh", v8:"eighth"};
+  const items = [...list.querySelectorAll(".i")];
+
+  /* restructure each item: a header line that is always visible, a body that opens */
+  items.forEach(it=>{
+    const th = it.dataset.th, ver = it.dataset.v;
+    const n = it.querySelector(".n"), h = it.querySelector("h4");
+    const rest = [...it.children].filter(c=>c!==n && c!==h);
+    const head = document.createElement("div"); head.className = "rvh";
+    head.append(n, h);
+    const tag = document.createElement("span");
+    tag.className = "tag th-" + th; tag.textContent = THN[th];
+    const v = document.createElement("span"); v.className = "ver"; v.textContent = ver;
+    head.append(tag, v);
+    const body = document.createElement("div"); body.className = "rvb";
+    rest.forEach(c=>body.append(c));
+    it.append(head, body);
+    it.setAttribute("role","button");
+    it.setAttribute("tabindex","0");
+    it.setAttribute("aria-expanded","false");
+  });
+
+  /* the chart: one column per build, cells coloured by theme */
+  const vers = [...new Set(items.map(i=>i.dataset.v))];
+  document.getElementById("rvchart").innerHTML = vers.map(v=>{
+    const of = items.filter(i=>i.dataset.v===v);
+    return `<div class="rvcol"><span class="cn">${of.length}</span>
+      <div class="cells">${of.map(i=>`<b class="th-${i.dataset.th}" title="${i.querySelector("h4").textContent.trim().replace(/"/g,"&quot;")}"></b>`).join("")}</div>
+      <span class="vlab">${v}</span></div>`;
+  }).join("");
+
+  const counts = {};
+  items.forEach(i=>counts[i.dataset.th] = (counts[i.dataset.th]||0) + 1);
+  const order = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  document.getElementById("rvkey").innerHTML = order.map(t=>
+    `<span><i class="th-${t}"></i>${THN[t]} &middot; ${counts[t]}</span>`).join("");
+  document.getElementById("rvchips").innerHTML =
+    `<button data-th="all" aria-pressed="true">All 26</button>` +
+    order.map(t=>`<button data-th="${t}" aria-pressed="false"><i class="th-${t}"></i>${THN[t]}</button>`).join("");
+
+  document.getElementById("rvchips").addEventListener("click", e=>{
+    const b = e.target.closest("button[data-th]"); if(!b) return;
+    const t = b.dataset.th;
+    document.querySelectorAll("#rvchips button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+    items.forEach(i=>i.classList.toggle("hide", t!=="all" && i.dataset.th!==t));
+  });
+
+  const all = document.getElementById("rvall");
+  all.addEventListener("click", ()=>{
+    const opening = all.textContent === "Open all";
+    items.forEach(i=>{ i.classList.toggle("open", opening); i.setAttribute("aria-expanded", String(opening)); });
+    all.textContent = opening ? "Close all" : "Open all";
+  });
+
+  function toggle(it){
+    const now = !it.classList.contains("open");
+    it.classList.toggle("open", now);
+    it.setAttribute("aria-expanded", String(now));
+  }
+  list.addEventListener("click", e=>{
+    const it = e.target.closest(".i"); if(!it) return;
+    if(e.target.closest("a")) return;
+    toggle(it);
+  });
+  list.addEventListener("keydown", e=>{
+    if(e.key !== "Enter" && e.key !== " ") return;
+    const it = e.target.closest(".i"); if(!it) return;
+    e.preventDefault(); toggle(it);
+  });
+
+  /* self-check: every item must carry both tags and end up with a body */
+  const bad = items.filter(i=>!i.dataset.th || !i.dataset.v || !i.querySelector(".rvb") || !VERN[i.dataset.v]);
+  if(bad.length) console.error("review log: untagged items", bad.length);
+})();
+
+/* self-check: the counts quoted in the prose must match the data */
+(function(){
+  if(IDEAS.length !== 100) console.error("idea count is " + IDEAS.length + ", not 100");
+  IDEAS.forEach((it,i)=>{
+    if(it[2]==="killed" && !it[3]) console.error("killed idea with no reason at " + (i+1));
+    if(it[0] < 0 || it[0] >= STAGES.length) console.error("bad stage on idea " + (i+1));
+  });
+})();
+</script>
+</body>
+</html>
